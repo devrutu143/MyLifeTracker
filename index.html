@@ -1,0 +1,3735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Life Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: 16px;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #333;
+            overflow-x: hidden;
+            min-height: 100vh;
+            transition: opacity 0.5s ease;
+            -webkit-text-size-adjust: 100%;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.6;
+        }
+
+        /* App Opening Animation */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeOut 2s ease 2s forwards;
+        }
+
+        #splash-screen h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: clamp(2.5rem, 8vw, 3.5rem);
+            color: #333;
+            opacity: 0;
+            animation: fadeIn 2s ease forwards;
+            text-align: center;
+            padding: 0 20px;
+            line-height: 1.2;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; visibility: hidden; }
+        }
+
+        /* Custom Modal/Alert */
+        .custom-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .custom-modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+            line-height: 1.3;
+        }
+
+        .modal-message {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            font-size: 1rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            min-width: 100px;
+            flex: 1;
+            max-width: 150px;
+        }
+
+        .modal-btn.confirm {
+            background-color: #4a6fa5;
+            color: white;
+        }
+
+        .modal-btn.cancel {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Page containers */
+        .page {
+            display: none;
+            padding: 15px;
+            max-width: 1200px;
+            margin: 0 auto;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Welcome & Enter Name Pages */
+        .welcome-container, .name-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+            text-align: center;
+            padding: 30px 20px;
+            width: 100%;
+        }
+
+        h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            font-size: clamp(1.8rem, 6vw, 2.5rem);
+            margin-bottom: 1rem;
+            color: #333;
+            line-height: 1.2;
+        }
+
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: clamp(1.4rem, 5vw, 1.8rem);
+            margin-bottom: 1.5rem;
+            color: #333;
+            line-height: 1.3;
+        }
+
+        p {
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            color: #666;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            line-height: 1.6;
+            width: 100%;
+        }
+
+        .btn {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            padding: clamp(12px, 4vw, 14px) clamp(20px, 5vw, 28px);
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 300px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .btn:hover {
+            background-color: #3a5a8a;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        input, select {
+            width: 100%;
+            max-width: 400px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            transition: border-color 0.3s;
+            line-height: 1.5;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4a6fa5;
+        }
+
+        /* Hamburger Menu */
+        .hamburger-menu {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 100;
+            cursor: pointer;
+            background-color: white;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hamburger-menu span {
+            display: block;
+            width: 25px;
+            height: 3px;
+            background-color: #333;
+            margin: 3px 0;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 85%;
+            max-width: 280px;
+            height: 100%;
+            background-color: white;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            z-index: 99;
+            transition: left 0.4s ease;
+            overflow-y: auto;
+            padding-top: 80px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .side-menu.active {
+            left: 0;
+        }
+
+        .menu-item {
+            padding: 16px 20px;
+            font-size: 1rem;
+            color: #333;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            line-height: 1.5;
+        }
+
+        .menu-item i {
+            margin-right: 15px;
+            width: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .menu-item:hover {
+            background-color: #f8f9fa;
+            color: #4a6fa5;
+            padding-left: 25px;
+        }
+
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.3);
+            z-index: 98;
+            display: none;
+        }
+
+        .menu-overlay.active {
+            display: block;
+        }
+
+        /* Home Page */
+        .page-header {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            padding-top: 70px;
+            width: 100%;
+        }
+
+        .greeting {
+            font-size: clamp(1.5rem, 5vw, 1.8rem);
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        #date-display {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f0f0f0;
+            width: 100%;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            line-height: 1.3;
+        }
+
+        .card-title i {
+            margin-right: 12px;
+            color: #4a6fa5;
+            font-size: 1.1rem;
+        }
+
+        .habits-list, .tasks-list {
+            list-style-type: none;
+        }
+
+        .habit-item, .task-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f5;
+            width: 100%;
+        }
+
+        .habit-item:last-child, .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .habit-checkbox, .task-checkbox {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .mood-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .mood-btn {
+            background: none;
+            border: 2px solid #f0f0f0;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 50px;
+            max-width: 50px;
+            line-height: 1;
+        }
+
+        .mood-btn:hover {
+            border-color: #4a6fa5;
+            transform: scale(1.1);
+        }
+
+        .mood-btn.selected {
+            border-color: #4a6fa5;
+            background-color: #f8fafd;
+            transform: scale(1.1);
+        }
+
+        .water-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .water-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 14px;
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .custom-water-section {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .custom-water-input {
+            flex: 2;
+            margin-bottom: 0;
+            min-width: 0;
+            font-size: 1rem;
+            padding: 12px 15px;
+        }
+
+        .custom-water-btn {
+            flex: 1;
+            padding: 14px;
+            font-size: 1rem;
+            min-width: 120px;
+        }
+
+        .water-display {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #4a6fa5;
+            text-align: center;
+            margin: 20px 0;
+            line-height: 1.3;
+        }
+
+        .time-inputs {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-direction: column;
+        }
+
+        .time-input {
+            flex: 1;
+            width: 100%;
+        }
+
+        .add-task-form {
+            display: flex;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .add-task-input {
+            flex: 1;
+            margin-bottom: 0;
+            min-width: 0;
+            padding: 12px 15px;
+        }
+
+        .add-task-btn {
+            padding: 12px 24px;
+            min-width: 80px;
+        }
+
+        /* Custom number inputs */
+        .custom-number-section {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .custom-number-input {
+            flex: 1;
+            margin-bottom: 0;
+            min-width: 0;
+            padding: 12px 15px;
+        }
+
+        /* Habits & Tasks Pages */
+        .add-form {
+            display: flex;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .add-input {
+            flex: 1;
+            min-width: 200px;
+            margin-bottom: 0;
+            padding: 12px 15px;
+        }
+
+        .habit-actions, .task-actions {
+            margin-left: auto;
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 6px;
+            transition: color 0.3s;
+            line-height: 1;
+        }
+
+        .action-btn:hover {
+            color: #4a6fa5;
+        }
+
+        /* Goals Page */
+        .goals-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .goal-item {
+            padding: 20px;
+        }
+
+        .goal-title {
+            font-weight: 500;
+            margin-bottom: 15px;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .goal-progress {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 10px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-right: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #4a6fa5;
+            border-radius: 5px;
+        }
+
+        .progress-text {
+            font-size: 0.9rem;
+            color: #666;
+            flex-shrink: 0;
+        }
+
+        /* Weekly Summary */
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #4a6fa5;
+            margin: 15px 0;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        /* Profile Page */
+        .profile-info {
+            max-width: 500px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .profile-field {
+            margin-bottom: 25px;
+        }
+
+        .profile-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            line-height: 1.5;
+        }
+
+        .streak-display {
+            font-size: 2rem;
+            color: #4a6fa5;
+            font-weight: 600;
+            text-align: center;
+            margin: 25px 0;
+            line-height: 1.2;
+        }
+
+        .danger-btn {
+            background-color: #e74c3c;
+            margin-top: 30px;
+        }
+
+        .danger-btn:hover {
+            background-color: #c0392b;
+        }
+
+        /* Custom number sections in trackers */
+        .custom-input-section {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+        }
+
+        .custom-input-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 500;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        /* Focus Mode Styles */
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #4a6fa5;
+            text-align: center;
+            margin: 30px 0;
+            font-family: 'Montserrat', sans-serif;
+            line-height: 1.2;
+        }
+
+        .timer-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .timer-btn {
+            padding: 14px 28px;
+            font-size: 1.1rem;
+            min-width: 130px;
+        }
+
+        .timer-btn.start {
+            background-color: #2ecc71;
+        }
+
+        .timer-btn.start:hover {
+            background-color: #27ae60;
+        }
+
+        .timer-btn.pause {
+            background-color: #f39c12;
+        }
+
+        .timer-btn.pause:hover {
+            background-color: #d68910;
+        }
+
+        .timer-btn.reset {
+            background-color: #95a5a6;
+        }
+
+        .timer-btn.reset:hover {
+            background-color: #7f8c8d;
+        }
+
+        .timer-inputs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .timer-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .timer-input-group label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .preset-times {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .preset-time-btn {
+            padding: 10px 20px;
+            background-color: #ecf0f1;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .preset-time-btn:hover {
+            background-color: #d5dbdb;
+        }
+
+        .focus-stats {
+            margin-top: 40px;
+            padding-top: 25px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .focus-stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .focus-stat-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Responsive Design - Mobile First */
+        @media (min-width: 480px) {
+            .page {
+                padding: 20px;
+            }
+            
+            .hamburger-menu {
+                top: 20px;
+                left: 20px;
+            }
+            
+            .page-header {
+                flex-direction: row;
+                align-items: center;
+                padding-top: 15px;
+            }
+            
+            .time-inputs {
+                flex-direction: row;
+            }
+            
+            .mood-buttons {
+                flex-wrap: nowrap;
+                gap: 8px;
+            }
+            
+            .mood-btn {
+                flex: 0 0 auto;
+            }
+            
+            .water-buttons .water-btn {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .timer-inputs {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+            }
+        }
+
+        @media (min-width: 768px) {
+            html {
+                font-size: 17px;
+            }
+            
+            .page {
+                padding: 25px;
+            }
+            
+            .side-menu {
+                width: 280px;
+            }
+            
+            .page-header {
+                padding-top: 15px;
+            }
+            
+            .mood-buttons {
+                gap: 15px;
+            }
+            
+            .water-buttons {
+                flex-wrap: nowrap;
+            }
+            
+            .summary-stats {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 25px;
+            }
+            
+            .stat-value {
+                font-size: 2rem;
+            }
+            
+            .custom-water-section {
+                flex-wrap: nowrap;
+            }
+
+            .timer-display {
+                font-size: 4rem;
+            }
+
+            .timer-controls {
+                gap: 20px;
+            }
+
+            .timer-btn {
+                min-width: 150px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .page {
+                padding: 30px;
+            }
+            
+            .mood-buttons {
+                gap: 20px;
+            }
+            
+            .water-buttons {
+                gap: 20px;
+            }
+            
+            .summary-stats {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+
+            .timer-display {
+                font-size: 4.5rem;
+            }
+
+            .timer-controls {
+                gap: 25px;
+            }
+
+            .timer-btn {
+                min-width: 170px;
+            }
+        }
+
+        /* Touch-friendly improvements */
+        button, .btn, .action-btn, .menu-item {
+            touch-action: manipulation;
+        }
+        
+        input, select, textarea {
+            font-size: 16px; /* Prevents zoom on iOS */
+        }
+        
+        /* Better mobile scrolling */
+        .page-content {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 30px;
+        }
+        
+        /* Mobile-optimized text sizes */
+        @media (max-width: 380px) {
+            .card-title {
+                font-size: 1.1rem;
+            }
+            
+            .water-display {
+                font-size: 1.3rem;
+            }
+            
+            .btn {
+                padding: 10px 16px;
+                font-size: 0.95rem;
+            }
+            
+            .modal-btn {
+                padding: 10px 16px;
+                min-width: 90px;
+                font-size: 0.95rem;
+            }
+            
+            .habit-item, .task-item {
+                padding: 12px 0;
+            }
+            
+            .menu-item {
+                padding: 14px 18px;
+            }
+
+            .timer-display {
+                font-size: 2.8rem;
+            }
+
+            .timer-btn {
+                padding: 12px 20px;
+                font-size: 1rem;
+                min-width: 110px;
+            }
+
+            .timer-inputs {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+        }
+        
+        /* Prevent text overflow */
+        .habit-item label, .task-item label {
+            word-break: break-word;
+            overflow-wrap: break-word;
+            line-height: 1.5;
+        }
+        
+        /* Improve button spacing on mobile */
+        .modal-buttons {
+            gap: 10px;
+        }
+        
+        /* Better input sizing on mobile */
+        input, select {
+            padding: 12px 15px;
+        }
+
+        /* Focus mode active state */
+        .focus-mode-active {
+            background-color: #f8fafd;
+        }
+
+        .focus-mode-active .timer-display {
+            color: #2ecc71;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <h1>Life Tracker</h1>
+    </div>
+
+    <!-- Custom Modal for Alerts -->
+    <div id="custom-modal" class="custom-modal">
+        <div class="modal-content">
+            <h3 class="modal-title" id="modal-title">Alert</h3>
+            <p class="modal-message" id="modal-message">This is a message.</p>
+            <div class="modal-buttons">
+                <button id="modal-confirm-btn" class="modal-btn confirm">OK</button>
+                <button id="modal-cancel-btn" class="modal-btn cancel" style="display: none;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome Page -->
+    <div id="welcome-page" class="page">
+        <div class="welcome-container">
+            <h1>Welcome to Life Tracker</h1>
+            <p>Let's organize your daily life. Track habits, moods, water intake, sleep, study hours, and achieve your goals with simplicity.</p>
+            <button id="get-started-btn" class="btn">Get Started</button>
+        </div>
+    </div>
+
+    <!-- Enter Name Page -->
+    <div id="name-page" class="page">
+        <div class="name-container">
+            <h1>What's your name?</h1>
+            <p>We'll use this to personalize your experience.</p>
+            <input type="text" id="username-input" placeholder="Enter your name" maxlength="30">
+            <button id="continue-btn" class="btn">Continue</button>
+        </div>
+    </div>
+
+    <!-- Main App Structure -->
+    <div id="main-app" class="page">
+        <!-- Hamburger Menu -->
+        <div class="hamburger-menu" id="hamburger-menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <!-- Side Menu -->
+        <div class="side-menu" id="side-menu">
+            <div class="menu-item" data-page="home">
+                <i class="fas fa-home"></i> Home
+            </div>
+            <div class="menu-item" data-page="habits">
+                <i class="fas fa-check-circle"></i> Habits
+            </div>
+            <div class="menu-item" data-page="tasks">
+                <i class="fas fa-tasks"></i> Tasks
+            </div>
+            <div class="menu-item" data-page="focus">
+                <i class="fas fa-bullseye"></i> Focus Mode
+            </div>
+            <div class="menu-item" data-page="mood">
+                <i class="fas fa-smile"></i> Mood Tracker
+            </div>
+            <div class="menu-item" data-page="water">
+                <i class="fas fa-tint"></i> Water Tracker
+            </div>
+            <div class="menu-item" data-page="sleep">
+                <i class="fas fa-bed"></i> Sleep Tracker
+            </div>
+            <div class="menu-item" data-page="study">
+                <i class="fas fa-book"></i> Study Tracker
+            </div>
+            <div class="menu-item" data-page="goals">
+                <i class="fas fa-bullseye"></i> Goals
+            </div>
+            <div class="menu-item" data-page="summary">
+                <i class="fas fa-chart-bar"></i> Weekly Summary
+            </div>
+            <div class="menu-item" data-page="profile">
+                <i class="fas fa-user"></i> Profile
+            </div>
+        </div>
+
+        <!-- Menu Overlay -->
+        <div class="menu-overlay" id="menu-overlay"></div>
+
+        <!-- Home Page -->
+        <div id="home-page" class="page-content">
+            <div class="page-header">
+                <div>
+                    <h1 id="greeting">Hi, User 👋</h1>
+                    <div id="date-display"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-check-circle"></i> Today's Habits</h2>
+                <ul id="today-habits-list" class="habits-list">
+                    <!-- Habits will be added here -->
+                </ul>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Add a quick habit:</label>
+                    <div class="add-form">
+                        <input type="text" id="quick-habit-input" class="add-input" placeholder="Enter a new habit">
+                        <button id="add-quick-habit-btn" class="btn">Add</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-smile"></i> Mood for Today</h2>
+                <div class="mood-buttons">
+                    <button class="mood-btn" data-mood="good">🙂</button>
+                    <button class="mood-btn" data-mood="okay">😐</button>
+                    <button class="mood-btn" data-mood="sad">😔</button>
+                    <button class="mood-btn" data-mood="angry">😡</button>
+                    <button class="mood-btn" data-mood="tired">🥱</button>
+                </div>
+                <p id="mood-status" style="margin-top: 20px; color: #4a6fa5; font-weight: 500; line-height: 1.5;">No mood selected yet</p>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-tint"></i> Water Intake</h2>
+                <div class="water-buttons">
+                    <button class="btn water-btn" data-amount="250">Add 250ml</button>
+                    <button class="btn water-btn" data-amount="500">Add 500ml</button>
+                    <button class="btn water-btn" data-amount="1000">Add 1L</button>
+                </div>
+                <div class="custom-water-section">
+                    <input type="number" id="custom-water-input" class="custom-water-input" placeholder="Custom amount in ml" min="1" max="5000">
+                    <button id="custom-water-btn" class="btn custom-water-btn">Add Custom</button>
+                </div>
+                <div class="water-display" id="water-display">0ml / 2000ml</div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-book"></i> Study Hours</h2>
+                <div class="add-form">
+                    <input type="number" id="study-hours-input" class="add-input" placeholder="Enter hours studied today" min="0" max="24" step="0.25">
+                    <button id="add-study-btn" class="btn add-task-btn">Add</button>
+                </div>
+                <p id="study-display" style="margin-top: 15px; line-height: 1.5;">Today: 0 hours | This week: 0 hours</p>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-bed"></i> Sleep Tracker</h2>
+                <div class="time-inputs">
+                    <div class="time-input">
+                        <label for="sleep-time" style="display: block; margin-bottom: 8px; font-weight: 500; line-height: 1.5;">Sleep Time</label>
+                        <input type="time" id="sleep-time" class="add-input">
+                    </div>
+                    <div class="time-input">
+                        <label for="wake-time" style="display: block; margin-bottom: 8px; font-weight: 500; line-height: 1.5;">Wake Time</label>
+                        <input type="time" id="wake-time" class="add-input">
+                    </div>
+                </div>
+                <button id="save-sleep-btn" class="btn" style="margin-top: 20px; width: 100%;">Save Sleep Data</button>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Or enter total hours slept:</label>
+                    <div class="custom-number-section">
+                        <input type="number" id="custom-sleep-hours" class="custom-number-input" placeholder="Hours slept" min="0" max="24" step="0.5">
+                        <button id="custom-sleep-btn" class="btn">Save Hours</button>
+                    </div>
+                </div>
+                <p id="sleep-display" style="margin-top: 20px; color: #4a6fa5; font-weight: 500; line-height: 1.5;">No sleep data recorded today</p>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-tasks"></i> Quick Tasks</h2>
+                <div class="add-task-form">
+                    <input type="text" id="quick-task-input" class="add-task-input" placeholder="Add a quick task">
+                    <button id="add-quick-task-btn" class="btn add-task-btn">Add</button>
+                </div>
+                <ul id="quick-tasks-list" class="tasks-list">
+                    <!-- Quick tasks will be added here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Focus Mode Page -->
+        <div id="focus-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Focus Mode</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-bullseye"></i> Timer</h2>
+                <div class="timer-display" id="timer-display">25:00</div>
+                
+                <div class="timer-inputs">
+                    <div class="timer-input-group">
+                        <label for="focus-hours">Hours</label>
+                        <input type="number" id="focus-hours" class="add-input" value="0" min="0" max="24">
+                    </div>
+                    <div class="timer-input-group">
+                        <label for="focus-minutes">Minutes</label>
+                        <input type="number" id="focus-minutes" class="add-input" value="25" min="0" max="59">
+                    </div>
+                    <div class="timer-input-group">
+                        <label for="focus-seconds">Seconds</label>
+                        <input type="number" id="focus-seconds" class="add-input" value="0" min="0" max="59">
+                    </div>
+                </div>
+
+                <div class="preset-times">
+                    <button class="preset-time-btn" data-minutes="5">5 min</button>
+                    <button class="preset-time-btn" data-minutes="15">15 min</button>
+                    <button class="preset-time-btn" data-minutes="25">25 min</button>
+                    <button class="preset-time-btn" data-minutes="45">45 min</button>
+                    <button class="preset-time-btn" data-minutes="60">60 min</button>
+                </div>
+
+                <div class="timer-controls">
+                    <button id="start-timer-btn" class="btn timer-btn start">Start</button>
+                    <button id="pause-timer-btn" class="btn timer-btn pause" style="display: none;">Pause</button>
+                    <button id="reset-timer-btn" class="btn timer-btn reset">Reset</button>
+                </div>
+
+                <div class="custom-input-section" style="margin-top: 30px;">
+                    <label class="custom-input-label">Focus task (optional):</label>
+                    <div class="add-form">
+                        <input type="text" id="focus-task-input" class="add-input" placeholder="What are you focusing on?">
+                        <button id="set-focus-task-btn" class="btn">Set Task</button>
+                    </div>
+                    <p id="current-focus-task" style="margin-top: 15px; color: #4a6fa5; font-weight: 500; line-height: 1.5;"></p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 30px;">
+                <h2 class="card-title"><i class="fas fa-chart-line"></i> Focus Statistics</h2>
+                <div class="focus-stats">
+                    <div class="focus-stat-item">
+                        <span>Sessions Today:</span>
+                        <span id="sessions-today">0</span>
+                    </div>
+                    <div class="focus-stat-item">
+                        <span>Total Focus Time Today:</span>
+                        <span id="total-focus-today">0 min</span>
+                    </div>
+                    <div class="focus-stat-item">
+                        <span>Total Focus Time This Week:</span>
+                        <span id="total-focus-week">0 min</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Habits Page -->
+        <div id="habits-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Habits</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-plus-circle"></i> Add New Habit</h2>
+                <div class="add-form">
+                    <input type="text" id="new-habit-input" class="add-input" placeholder="Enter a new habit">
+                    <button id="add-habit-btn" class="btn">Add Habit</button>
+                </div>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Set a target frequency (optional):</label>
+                    <div class="custom-number-section">
+                        <select id="habit-frequency" class="custom-number-input">
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                        <input type="number" id="habit-target" class="custom-number-input" placeholder="Target times" min="1" max="100">
+                        <button id="set-habit-target-btn" class="btn">Set Target</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 30px;">
+                <h2 class="card-title"><i class="fas fa-list"></i> Your Habits</h2>
+                <div id="habits-container">
+                    <!-- Habits will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks Page -->
+        <div id="tasks-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Tasks</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-plus-circle"></i> Add New Task</h2>
+                <div class="add-form">
+                    <input type="text" id="new-task-input" class="add-input" placeholder="Enter a new task">
+                    <button id="add-task-btn" class="btn">Add Task</button>
+                </div>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Set priority level (1-5):</label>
+                    <div class="custom-number-section">
+                        <input type="number" id="task-priority" class="custom-number-input" placeholder="Priority (1-5)" min="1" max="5">
+                        <button id="set-task-priority-btn" class="btn">Set Priority</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 30px;">
+                <h2 class="card-title"><i class="fas fa-tasks"></i> Your Tasks</h2>
+                <div id="tasks-container">
+                    <!-- Tasks will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Mood Tracker Page -->
+        <div id="mood-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Mood Tracker</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-smile"></i> Select Today's Mood</h2>
+                <p style="margin-bottom: 20px; line-height: 1.6;">How are you feeling today?</p>
+                <div class="mood-buttons" style="justify-content: center; gap: 15px; margin-top: 20px;">
+                    <button class="mood-btn" data-mood="good">🙂 Good</button>
+                    <button class="mood-btn" data-mood="okay">😐 Okay</button>
+                    <button class="mood-btn" data-mood="sad">😔 Sad</button>
+                    <button class="mood-btn" data-mood="angry">😡 Angry</button>
+                    <button class="mood-btn" data-mood="tired">🥱 Tired</button>
+                </div>
+                <div class="custom-input-section" style="margin-top: 30px;">
+                    <label class="custom-input-label">Add a custom mood note (optional):</label>
+                    <div class="add-form">
+                        <input type="text" id="custom-mood-note" class="add-input" placeholder="How are you feeling in detail?">
+                        <button id="save-mood-note-btn" class="btn">Save Note</button>
+                    </div>
+                </div>
+                <p id="mood-page-status" style="margin-top: 30px; color: #4a6fa5; font-weight: 500; text-align: center; line-height: 1.5;">No mood selected yet</p>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-history"></i> Mood History (Last 7 Days)</h2>
+                <div id="mood-history">
+                    <!-- Mood history will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Water Tracker Page -->
+        <div id="water-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Water Tracker</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-tint"></i> Today's Water Intake</h2>
+                <div class="water-display" id="water-page-display">0ml / 2000ml</div>
+                <div class="water-buttons" style="margin-top: 25px;">
+                    <button class="btn water-btn" data-amount="250">Add 250ml</button>
+                    <button class="btn water-btn" data-amount="500">Add 500ml</button>
+                    <button class="btn water-btn" data-amount="1000">Add 1L</button>
+                </div>
+                <div class="custom-water-section">
+                    <input type="number" id="water-page-custom-input" class="custom-water-input" placeholder="Custom amount in ml" min="1" max="5000">
+                    <button id="water-page-custom-btn" class="btn custom-water-btn">Add Custom</button>
+                </div>
+                <div style="margin-top: 25px; display: flex; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn" id="set-water-goal-btn" style="flex: 1; min-width: 140px;">Set Daily Goal</button>
+                    <button class="btn danger-btn" id="reset-water-btn" style="flex: 1; min-width: 140px;">Reset Today</button>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-calendar-week"></i> Weekly Water Intake</h2>
+                <div id="weekly-water">
+                    <!-- Weekly water data will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Sleep Tracker Page -->
+        <div id="sleep-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Sleep Tracker</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-bed"></i> Record Sleep</h2>
+                <div class="time-inputs">
+                    <div class="time-input">
+                        <label for="sleep-page-sleep-time" style="display: block; margin-bottom: 8px; font-weight: 500; line-height: 1.5;">Sleep Time</label>
+                        <input type="time" id="sleep-page-sleep-time" class="add-input">
+                    </div>
+                    <div class="time-input">
+                        <label for="sleep-page-wake-time" style="display: block; margin-bottom: 8px; font-weight: 500; line-height: 1.5;">Wake Time</label>
+                        <input type="time" id="sleep-page-wake-time" class="add-input">
+                    </div>
+                </div>
+                <button id="save-sleep-page-btn" class="btn" style="margin-top: 20px; width: 100%;">Save Sleep Times</button>
+                
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Or enter total hours slept directly:</label>
+                    <div class="custom-number-section">
+                        <input type="number" id="sleep-page-custom-hours" class="custom-number-input" placeholder="Hours slept" min="0" max="24" step="0.25">
+                        <button id="sleep-page-custom-btn" class="btn">Save Hours</button>
+                    </div>
+                </div>
+                
+                <div id="sleep-page-display" style="margin-top: 25px; font-size: 1.2rem; color: #4a6fa5; font-weight: 500; line-height: 1.5;">
+                    No sleep data recorded today
+                </div>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-chart-line"></i> Sleep History (Last 7 Days)</h2>
+                <div id="sleep-history">
+                    <!-- Sleep history will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Study Tracker Page -->
+        <div id="study-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Study Tracker</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-book"></i> Add Study Hours</h2>
+                <div class="add-form">
+                    <input type="number" id="study-page-hours-input" class="add-input" placeholder="Enter hours studied today" min="0" max="24" step="0.25">
+                    <button id="add-study-page-btn" class="btn">Add Study Hours</button>
+                </div>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Set a study goal for today (optional):</label>
+                    <div class="custom-number-section">
+                        <input type="number" id="study-goal-input" class="custom-number-input" placeholder="Goal in hours" min="0" max="24" step="0.5">
+                        <button id="set-study-goal-btn" class="btn">Set Goal</button>
+                    </div>
+                </div>
+                <div style="margin-top: 25px;">
+                    <p id="today-study-display" style="font-size: 1.2rem; margin-bottom: 15px; line-height: 1.5;"><strong>Today:</strong> 0 hours</p>
+                    <p id="study-goal-display" style="font-size: 1.2rem; margin-bottom: 15px; color: #4a6fa5; line-height: 1.5;"></p>
+                    <p id="weekly-study-display" style="font-size: 1.2rem; line-height: 1.5;"><strong>This Week:</strong> 0 hours</p>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-chart-bar"></i> Study History (Last 7 Days)</h2>
+                <div id="study-history">
+                    <!-- Study history will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Goals Page -->
+        <div id="goals-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Goals</h1>
+            <div class="card">
+                <h2 class="card-title"><i class="fas fa-plus-circle"></i> Add New Goal</h2>
+                <div class="add-form">
+                    <input type="text" id="new-goal-title" class="add-input" placeholder="Goal title">
+                    <select id="goal-type" class="add-input" style="max-width: 150px; margin-right: 10px;">
+                        <option value="short">Short-term</option>
+                        <option value="long">Long-term</option>
+                    </select>
+                    <button id="add-goal-btn" class="btn">Add Goal</button>
+                </div>
+                <div class="custom-input-section">
+                    <label class="custom-input-label">Set target completion date (optional):</label>
+                    <div class="custom-number-section">
+                        <input type="date" id="goal-deadline" class="custom-number-input">
+                        <button id="set-goal-deadline-btn" class="btn">Set Deadline</button>
+                    </div>
+                </div>
+            </div>
+            
+            <h2 style="margin-top: 40px; margin-bottom: 25px;">Short-term Goals</h2>
+            <div id="short-term-goals" class="goals-container" style="margin-top: 25px;">
+                <!-- Short-term goals will be added here -->
+            </div>
+            
+            <h2 style="margin-top: 40px; margin-bottom: 25px;">Long-term Goals</h2>
+            <div id="long-term-goals" class="goals-container" style="margin-top: 25px;">
+                <!-- Long-term goals will be added here -->
+            </div>
+        </div>
+
+        <!-- Weekly Summary Page -->
+        <div id="summary-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Weekly Summary</h1>
+            <div class="summary-stats" style="margin-top: 40px;">
+                <div class="card stat-item">
+                    <div class="stat-label">Habits Completed</div>
+                    <div class="stat-value" id="summary-habits">0</div>
+                </div>
+                <div class="card stat-item">
+                    <div class="stat-label">Study Hours</div>
+                    <div class="stat-value" id="summary-study">0</div>
+                </div>
+                <div class="card stat-item">
+                    <div class="stat-label">Avg Sleep</div>
+                    <div class="stat-value" id="summary-sleep">0h</div>
+                </div>
+                <div class="card stat-item">
+                    <div class="stat-label">Water Intake</div>
+                    <div class="stat-value" id="summary-water">0L</div>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-smile"></i> Overall Mood This Week</h2>
+                <div id="summary-mood" style="font-size: 1.2rem; padding: 20px 0; line-height: 1.5;">
+                    <!-- Mood summary will be added here -->
+                </div>
+            </div>
+            <div class="card" style="margin-top: 40px;">
+                <h2 class="card-title"><i class="fas fa-award"></i> Weekly Achievements</h2>
+                <div id="weekly-achievements" style="padding: 20px 0;">
+                    <!-- Achievements will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profile-page" class="page-content" style="display: none;">
+            <h1 style="margin-top: 20px; margin-bottom: 30px;">Profile</h1>
+            <div class="profile-info">
+                <div class="card">
+                    <h2 class="card-title"><i class="fas fa-user-circle"></i> User Information</h2>
+                    <div class="profile-field">
+                        <label class="profile-label">Username</label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 15px;">
+                            <input type="text" id="profile-username" class="add-input" style="flex: 1; min-width: 200px;" value="User">
+                            <button id="update-username-btn" class="btn" style="max-width: 150px;">Update</button>
+                        </div>
+                    </div>
+                    <div class="profile-field">
+                        <label class="profile-label">App Streak</label>
+                        <div class="streak-display" id="streak-display">0 days</div>
+                        <p style="text-align: center; line-height: 1.6;">You've been using Life Tracker for <span id="streak-days">0</span> consecutive days!</p>
+                    </div>
+                </div>
+                <div class="card" style="margin-top: 40px;">
+                    <h2 class="card-title"><i class="fas fa-exclamation-triangle"></i> Data Management</h2>
+                    <p style="margin-bottom: 25px; line-height: 1.6;">This will delete all your data including habits, tasks, mood history, and other tracked information. This action cannot be undone.</p>
+                    <button id="reset-data-btn" class="btn danger-btn">Reset All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App state
+        let currentPage = 'home';
+        let username = localStorage.getItem('username') || 'User';
+        let streak = parseInt(localStorage.getItem('streak')) || 0;
+        let lastLoginDate = localStorage.getItem('lastLoginDate') || '';
+        
+        // Data storage
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        let mood = JSON.parse(localStorage.getItem('mood')) || {};
+        let water = JSON.parse(localStorage.getItem('water')) || { date: '', amount: 0, goal: 2000 };
+        let sleep = JSON.parse(localStorage.getItem('sleep')) || {};
+        let study = JSON.parse(localStorage.getItem('study')) || { date: '', hours: 0, weekly: [], goal: 0 };
+        let goals = JSON.parse(localStorage.getItem('goals')) || { short: [], long: [] };
+        let focusData = JSON.parse(localStorage.getItem('focusData')) || {
+            currentTask: '',
+            sessionsToday: 0,
+            totalMinutesToday: 0,
+            totalMinutesWeek: 0,
+            history: []
+        };
+        
+        // Focus Timer Variables
+        let timerInterval = null;
+        let remainingTime = 1500; // 25 minutes in seconds
+        let isTimerRunning = false;
+        let originalTime = 1500;
+        
+        // Modal system
+        let modalCallback = null;
+
+        // DOM Elements
+        const splashScreen = document.getElementById('splash-screen');
+        const welcomePage = document.getElementById('welcome-page');
+        const namePage = document.getElementById('name-page');
+        const mainApp = document.getElementById('main-app');
+        const hamburgerMenu = document.getElementById('hamburger-menu');
+        const sideMenu = document.getElementById('side-menu');
+        const menuOverlay = document.getElementById('menu-overlay');
+        const greetingElement = document.getElementById('greeting');
+        const dateDisplay = document.getElementById('date-display');
+        const usernameInput = document.getElementById('username-input');
+        const continueBtn = document.getElementById('continue-btn');
+        const getStartedBtn = document.getElementById('get-started-btn');
+        
+        // Modal elements
+        const customModal = document.getElementById('custom-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+        
+        // Focus Mode Elements
+        const timerDisplay = document.getElementById('timer-display');
+        const focusHoursInput = document.getElementById('focus-hours');
+        const focusMinutesInput = document.getElementById('focus-minutes');
+        const focusSecondsInput = document.getElementById('focus-seconds');
+        const startTimerBtn = document.getElementById('start-timer-btn');
+        const pauseTimerBtn = document.getElementById('pause-timer-btn');
+        const resetTimerBtn = document.getElementById('reset-timer-btn');
+        const focusTaskInput = document.getElementById('focus-task-input');
+        const setFocusTaskBtn = document.getElementById('set-focus-task-btn');
+        const currentFocusTask = document.getElementById('current-focus-task');
+        const sessionsTodayElement = document.getElementById('sessions-today');
+        const totalFocusTodayElement = document.getElementById('total-focus-today');
+        const totalFocusWeekElement = document.getElementById('total-focus-week');
+        
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user has already set a username
+            if (localStorage.getItem('username')) {
+                // Skip welcome and name pages, go directly to main app
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                    welcomePage.classList.remove('active');
+                    namePage.classList.remove('active');
+                    mainApp.classList.add('active');
+                    showPage('home');
+                    updateStreak();
+                    loadData();
+                }, 2000);
+            } else {
+                // Show welcome page after splash screen
+                setTimeout(() => {
+                    splashScreen.style.display = 'none';
+                    welcomePage.classList.add('active');
+                }, 2000);
+            }
+            
+            // Set current date
+            const today = new Date();
+            dateDisplay.textContent = today.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            // Set up event listeners
+            setupEventListeners();
+            
+            // Handle back button on mobile
+            window.addEventListener('popstate', function() {
+                if (sideMenu.classList.contains('active')) {
+                    toggleSideMenu();
+                }
+            });
+
+            // Initialize timer display
+            updateTimerDisplay();
+        });
+
+        // Custom modal functions
+        function showAlert(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalConfirmBtn.textContent = 'OK';
+            modalCancelBtn.style.display = 'none';
+            
+            customModal.classList.add('active');
+            
+            return new Promise((resolve) => {
+                const handler = () => {
+                    customModal.classList.remove('active');
+                    modalConfirmBtn.removeEventListener('click', handler);
+                    resolve(true);
+                };
+                modalConfirmBtn.addEventListener('click', handler);
+            });
+        }
+        
+        function showConfirm(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modalConfirmBtn.textContent = 'Confirm';
+            modalCancelBtn.style.display = 'block';
+            
+            customModal.classList.add('active');
+            
+            return new Promise((resolve) => {
+                const confirmHandler = () => {
+                    customModal.classList.remove('active');
+                    modalConfirmBtn.removeEventListener('click', confirmHandler);
+                    modalCancelBtn.removeEventListener('click', cancelHandler);
+                    resolve(true);
+                };
+                
+                const cancelHandler = () => {
+                    customModal.classList.remove('active');
+                    modalConfirmBtn.removeEventListener('click', confirmHandler);
+                    modalCancelBtn.removeEventListener('click', cancelHandler);
+                    resolve(false);
+                };
+                
+                modalConfirmBtn.addEventListener('click', confirmHandler);
+                modalCancelBtn.addEventListener('click', cancelHandler);
+            });
+        }
+
+        // Update streak counter
+        function updateStreak() {
+            const today = new Date().toDateString();
+            
+            if (lastLoginDate !== today) {
+                // Check if yesterday was also a login day
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                
+                if (lastLoginDate === yesterday.toDateString()) {
+                    streak++;
+                } else if (!lastLoginDate) {
+                    streak = 1;
+                } else {
+                    streak = 1;
+                }
+                
+                lastLoginDate = today;
+                localStorage.setItem('streak', streak);
+                localStorage.setItem('lastLoginDate', lastLoginDate);
+            }
+            
+            // Update streak display
+            document.getElementById('streak-display').textContent = `${streak} days`;
+            document.getElementById('streak-days').textContent = streak;
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Welcome page button
+            getStartedBtn.addEventListener('click', () => {
+                welcomePage.classList.remove('active');
+                namePage.classList.add('active');
+            });
+            
+            // Continue button (name page)
+            continueBtn.addEventListener('click', async () => {
+                const name = usernameInput.value.trim();
+                if (name) {
+                    localStorage.setItem('username', name);
+                    username = name;
+                    namePage.classList.remove('active');
+                    mainApp.classList.add('active');
+                    showPage('home');
+                    updateStreak();
+                    loadData();
+                    await showAlert('Welcome!', `Hi ${name}! Let's start tracking your life.`);
+                } else {
+                    showAlert('Oops!', 'Please enter your name to continue.');
+                }
+            });
+            
+            // Hamburger menu
+            hamburgerMenu.addEventListener('click', toggleSideMenu);
+            menuOverlay.addEventListener('click', toggleSideMenu);
+            
+            // Side menu items
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const page = this.getAttribute('data-page');
+                    showPage(page);
+                    toggleSideMenu();
+                });
+            });
+            
+            // Mood buttons
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const selectedMood = this.getAttribute('data-mood');
+                    setMood(selectedMood);
+                });
+            });
+            
+            // Water buttons (predefined amounts)
+            document.querySelectorAll('.water-btn').forEach(btn => {
+                if (!btn.id) { // Only the predefined buttons, not custom ones
+                    btn.addEventListener('click', function() {
+                        const amount = parseInt(this.getAttribute('data-amount'));
+                        addWater(amount);
+                    });
+                }
+            });
+            
+            // Custom water buttons
+            document.getElementById('custom-water-btn')?.addEventListener('click', addCustomWater);
+            document.getElementById('water-page-custom-btn')?.addEventListener('click', addCustomWaterFromPage);
+            
+            // Reset water button
+            document.getElementById('reset-water-btn')?.addEventListener('click', resetWater);
+            
+            // Set water goal button
+            document.getElementById('set-water-goal-btn')?.addEventListener('click', setWaterGoal);
+            
+            // Study buttons
+            document.getElementById('add-study-btn')?.addEventListener('click', addStudyHours);
+            document.getElementById('add-study-page-btn')?.addEventListener('click', addStudyHoursFromPage);
+            document.getElementById('set-study-goal-btn')?.addEventListener('click', setStudyGoal);
+            
+            // Sleep buttons
+            document.getElementById('save-sleep-btn')?.addEventListener('click', saveSleep);
+            document.getElementById('save-sleep-page-btn')?.addEventListener('click', saveSleepFromPage);
+            document.getElementById('custom-sleep-btn')?.addEventListener('click', saveCustomSleep);
+            document.getElementById('sleep-page-custom-btn')?.addEventListener('click', saveCustomSleepFromPage);
+            
+            // Quick task button
+            document.getElementById('add-quick-task-btn')?.addEventListener('click', addQuickTask);
+            
+            // Quick habit button
+            document.getElementById('add-quick-habit-btn')?.addEventListener('click', addQuickHabit);
+            
+            // Habits page
+            document.getElementById('add-habit-btn')?.addEventListener('click', addHabit);
+            document.getElementById('set-habit-target-btn')?.addEventListener('click', setHabitTarget);
+            
+            // Tasks page
+            document.getElementById('add-task-btn')?.addEventListener('click', addTask);
+            document.getElementById('set-task-priority-btn')?.addEventListener('click', setTaskPriority);
+            
+            // Mood page
+            document.getElementById('save-mood-note-btn')?.addEventListener('click', saveMoodNote);
+            
+            // Goals page
+            document.getElementById('add-goal-btn')?.addEventListener('click', addGoal);
+            document.getElementById('set-goal-deadline-btn')?.addEventListener('click', setGoalDeadline);
+            
+            // Profile page
+            document.getElementById('update-username-btn')?.addEventListener('click', updateUsername);
+            document.getElementById('reset-data-btn')?.addEventListener('click', resetAllData);
+            
+            // Focus Mode Listeners
+            startTimerBtn?.addEventListener('click', startTimer);
+            pauseTimerBtn?.addEventListener('click', pauseTimer);
+            resetTimerBtn?.addEventListener('click', resetTimer);
+            setFocusTaskBtn?.addEventListener('click', setFocusTask);
+            
+            // Preset time buttons
+            document.querySelectorAll('.preset-time-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const minutes = parseInt(this.getAttribute('data-minutes'));
+                    focusHoursInput.value = 0;
+                    focusMinutesInput.value = minutes;
+                    focusSecondsInput.value = 0;
+                    setTimerFromInputs();
+                });
+            });
+            
+            // Timer inputs change listeners
+            focusHoursInput?.addEventListener('change', setTimerFromInputs);
+            focusMinutesInput?.addEventListener('change', setTimerFromInputs);
+            focusSecondsInput?.addEventListener('change', setTimerFromInputs);
+            
+            // Enter key for inputs
+            usernameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') continueBtn.click();
+            });
+            
+            document.getElementById('quick-task-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('add-quick-task-btn').click();
+            });
+            
+            document.getElementById('new-habit-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('add-habit-btn').click();
+            });
+            
+            document.getElementById('new-task-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('add-task-btn').click();
+            });
+            
+            document.getElementById('custom-water-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('custom-water-btn').click();
+            });
+            
+            document.getElementById('water-page-custom-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('water-page-custom-btn').click();
+            });
+
+            document.getElementById('focus-task-input')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') setFocusTask();
+            });
+            
+            // Prevent zoom on double-tap for buttons
+            document.querySelectorAll('button').forEach(btn => {
+                btn.addEventListener('touchstart', function(e) {
+                    if (e.touches.length > 1) {
+                        e.preventDefault();
+                    }
+                }, { passive: false });
+            });
+        }
+
+        // Toggle side menu
+        function toggleSideMenu() {
+            sideMenu.classList.toggle('active');
+            menuOverlay.classList.toggle('active');
+            
+            // Prevent background scrolling when menu is open
+            if (sideMenu.classList.contains('active')) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        // Show page
+        function showPage(page) {
+            // Hide all page contents
+            document.querySelectorAll('.page-content').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            // Show selected page
+            document.getElementById(`${page}-page`).style.display = 'block';
+            
+            // Update current page
+            currentPage = page;
+            
+            // Update greeting if on home page
+            if (page === 'home') {
+                greetingElement.textContent = `Hi, ${username} 👋`;
+            }
+            
+            // Load page-specific data
+            loadPageData(page);
+            
+            // Scroll to top when changing pages
+            window.scrollTo(0, 0);
+        }
+
+        // Load data for a specific page
+        function loadPageData(page) {
+            switch(page) {
+                case 'home':
+                    loadHomePage();
+                    break;
+                case 'focus':
+                    loadFocusPage();
+                    break;
+                case 'habits':
+                    loadHabitsPage();
+                    break;
+                case 'tasks':
+                    loadTasksPage();
+                    break;
+                case 'mood':
+                    loadMoodPage();
+                    break;
+                case 'water':
+                    loadWaterPage();
+                    break;
+                case 'sleep':
+                    loadSleepPage();
+                    break;
+                case 'study':
+                    loadStudyPage();
+                    break;
+                case 'goals':
+                    loadGoalsPage();
+                    break;
+                case 'summary':
+                    loadSummaryPage();
+                    break;
+                case 'profile':
+                    loadProfilePage();
+                    break;
+            }
+        }
+
+        // Load all data
+        function loadData() {
+            habits = JSON.parse(localStorage.getItem('habits')) || [];
+            tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+            mood = JSON.parse(localStorage.getItem('mood')) || {};
+            water = JSON.parse(localStorage.getItem('water')) || { date: '', amount: 0, goal: 2000 };
+            sleep = JSON.parse(localStorage.getItem('sleep')) || {};
+            study = JSON.parse(localStorage.getItem('study')) || { date: '', hours: 0, weekly: [], goal: 0 };
+            goals = JSON.parse(localStorage.getItem('goals')) || { short: [], long: [] };
+            focusData = JSON.parse(localStorage.getItem('focusData')) || {
+                currentTask: '',
+                sessionsToday: 0,
+                totalMinutesToday: 0,
+                totalMinutesWeek: 0,
+                history: []
+            };
+            
+            // Update UI
+            greetingElement.textContent = `Hi, ${username} 👋`;
+            loadHomePage();
+        }
+
+        // Home page
+        function loadHomePage() {
+            // Today's habits
+            const todayHabitsList = document.getElementById('today-habits-list');
+            todayHabitsList.innerHTML = '';
+            
+            if (habits.length === 0) {
+                todayHabitsList.innerHTML = '<li style="padding: 15px 0; color: #666; text-align: center; line-height: 1.5;">No habits added yet. Add one below!</li>';
+            } else {
+                habits.slice(0, 5).forEach((habit, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'habit-item';
+                    li.innerHTML = `
+                        <input type="checkbox" class="habit-checkbox" id="home-habit-${index}" ${habit.completed ? 'checked' : ''}>
+                        <label for="home-habit-${index}" style="flex: 1; line-height: 1.5;">${habit.name} ${habit.target ? `(${habit.target})` : ''}</label>
+                    `;
+                    
+                    // Add event listener to checkbox
+                    const checkbox = li.querySelector('.habit-checkbox');
+                    checkbox.addEventListener('change', function() {
+                        habit.completed = this.checked;
+                        localStorage.setItem('habits', JSON.stringify(habits));
+                    });
+                    
+                    todayHabitsList.appendChild(li);
+                });
+            }
+            
+            // Mood for today
+            const today = new Date().toDateString();
+            const moodStatus = document.getElementById('mood-status');
+            
+            if (mood[today]) {
+                const moodEmoji = getMoodEmoji(mood[today].mood);
+                const moodText = mood[today].note ? `${mood[today].mood}: ${mood[today].note}` : mood[today].mood;
+                moodStatus.textContent = `Today's mood: ${moodEmoji} ${moodText}`;
+                
+                // Highlight selected mood button
+                document.querySelectorAll('.mood-btn').forEach(btn => {
+                    if (btn.getAttribute('data-mood') === mood[today].mood) {
+                        btn.classList.add('selected');
+                    } else {
+                        btn.classList.remove('selected');
+                    }
+                });
+            } else {
+                moodStatus.textContent = 'No mood selected yet';
+                document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('selected'));
+            }
+            
+            // Water intake
+            updateWaterDisplay();
+            
+            // Study hours
+            updateStudyDisplay();
+            
+            // Sleep data
+            updateSleepDisplay();
+            
+            // Quick tasks
+            loadQuickTasks();
+        }
+
+        // Focus Mode Page
+        function loadFocusPage() {
+            // Update current focus task
+            currentFocusTask.textContent = focusData.currentTask 
+                ? `Current focus: ${focusData.currentTask}`
+                : 'No focus task set. Set one above!';
+            
+            // Update statistics
+            updateFocusStats();
+            
+            // Set timer from inputs
+            setTimerFromInputs();
+        }
+
+        function updateFocusStats() {
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (focusData.lastDate !== today) {
+                focusData.sessionsToday = 0;
+                focusData.totalMinutesToday = 0;
+                focusData.lastDate = today;
+                localStorage.setItem('focusData', JSON.stringify(focusData));
+            }
+            
+            sessionsTodayElement.textContent = focusData.sessionsToday;
+            totalFocusTodayElement.textContent = `${focusData.totalMinutesToday} min`;
+            totalFocusWeekElement.textContent = `${focusData.totalMinutesWeek} min`;
+        }
+
+        function setTimerFromInputs() {
+            const hours = parseInt(focusHoursInput.value) || 0;
+            const minutes = parseInt(focusMinutesInput.value) || 0;
+            const seconds = parseInt(focusSecondsInput.value) || 0;
+            
+            remainingTime = (hours * 3600) + (minutes * 60) + seconds;
+            originalTime = remainingTime;
+            
+            if (remainingTime <= 0) {
+                remainingTime = 1500; // Default to 25 minutes
+                originalTime = remainingTime;
+                focusHoursInput.value = 0;
+                focusMinutesInput.value = 25;
+                focusSecondsInput.value = 0;
+            }
+            
+            updateTimerDisplay();
+        }
+
+        function updateTimerDisplay() {
+            const hours = Math.floor(remainingTime / 3600);
+            const minutes = Math.floor((remainingTime % 3600) / 60);
+            const seconds = remainingTime % 60;
+            
+            if (hours > 0) {
+                timerDisplay.textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            } else {
+                timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        function startTimer() {
+            if (isTimerRunning) return;
+            
+            if (remainingTime <= 0) {
+                setTimerFromInputs();
+            }
+            
+            isTimerRunning = true;
+            startTimerBtn.style.display = 'none';
+            pauseTimerBtn.style.display = 'block';
+            
+            // Add active class to page
+            document.getElementById('focus-page').classList.add('focus-mode-active');
+            
+            timerInterval = setInterval(() => {
+                remainingTime--;
+                updateTimerDisplay();
+                
+                if (remainingTime <= 0) {
+                    completeTimer();
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isTimerRunning) return;
+            
+            isTimerRunning = false;
+            startTimerBtn.style.display = 'block';
+            pauseTimerBtn.style.display = 'none';
+            
+            // Remove active class from page
+            document.getElementById('focus-page').classList.remove('focus-mode-active');
+            
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            remainingTime = originalTime;
+            updateTimerDisplay();
+            
+            // Remove active class from page
+            document.getElementById('focus-page').classList.remove('focus-mode-active');
+        }
+
+        async function completeTimer() {
+            pauseTimer();
+            
+            // Update statistics
+            const today = new Date().toDateString();
+            const minutesCompleted = Math.floor((originalTime - remainingTime) / 60);
+            
+            focusData.sessionsToday++;
+            focusData.totalMinutesToday += minutesCompleted;
+            focusData.totalMinutesWeek += minutesCompleted;
+            
+            // Add to history
+            focusData.history.push({
+                date: today,
+                task: focusData.currentTask || 'No task',
+                duration: minutesCompleted,
+                completedAt: new Date().toISOString()
+            });
+            
+            // Keep only last 50 sessions
+            if (focusData.history.length > 50) {
+                focusData.history.shift();
+            }
+            
+            localStorage.setItem('focusData', JSON.stringify(focusData));
+            
+            // Update stats display
+            updateFocusStats();
+            
+            // Show completion alert
+            await showAlert('Focus Session Complete!', `Great job! You focused for ${minutesCompleted} minute(s).`);
+            
+            // Reset timer
+            remainingTime = originalTime;
+            updateTimerDisplay();
+        }
+
+        function setFocusTask() {
+            const task = focusTaskInput.value.trim();
+            if (task) {
+                focusData.currentTask = task;
+                localStorage.setItem('focusData', JSON.stringify(focusData));
+                currentFocusTask.textContent = `Current focus: ${task}`;
+                focusTaskInput.value = '';
+                showAlert('Focus Task Set!', `Your focus task has been set to: ${task}`);
+            } else {
+                showAlert('No Task', 'Please enter a focus task.');
+            }
+        }
+
+        // Set mood
+        async function setMood(selectedMood) {
+            const today = new Date().toDateString();
+            
+            if (!mood[today]) {
+                mood[today] = { mood: selectedMood, note: '' };
+            } else {
+                mood[today].mood = selectedMood;
+            }
+            
+            localStorage.setItem('mood', JSON.stringify(mood));
+            
+            // Update UI
+            const moodStatus = document.getElementById('mood-status');
+            const moodEmoji = getMoodEmoji(selectedMood);
+            
+            if (mood[today].note) {
+                moodStatus.textContent = `Today's mood: ${moodEmoji} ${selectedMood}: ${mood[today].note}`;
+            } else {
+                moodStatus.textContent = `Today's mood: ${moodEmoji} ${selectedMood}`;
+            }
+            
+            // Update mood buttons
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                if (btn.getAttribute('data-mood') === selectedMood) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
+            
+            // If on mood page, update history
+            if (currentPage === 'mood') {
+                loadMoodPage();
+            }
+            
+            await showAlert('Mood Updated!', `Your mood has been set to ${selectedMood}.`);
+        }
+
+        // Get mood emoji
+        function getMoodEmoji(moodType) {
+            switch(moodType) {
+                case 'good': return '🙂';
+                case 'okay': return '😐';
+                case 'sad': return '😔';
+                case 'angry': return '😡';
+                case 'tired': return '🥱';
+                default: return '😐';
+            }
+        }
+
+        // Add water
+        async function addWater(amount) {
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (water.date !== today) {
+                water = { date: today, amount: 0, goal: water.goal || 2000 };
+            }
+            
+            water.amount += amount;
+            localStorage.setItem('water', JSON.stringify(water));
+            
+            // Update UI
+            updateWaterDisplay();
+            
+            await showAlert('Water Added!', `${amount}ml of water has been added to your daily intake.`);
+        }
+
+        // Add custom water
+        async function addCustomWater() {
+            const input = document.getElementById('custom-water-input');
+            const amount = parseInt(input.value);
+            
+            if (isNaN(amount) || amount <= 0 || amount > 5000) {
+                await showAlert('Invalid Amount', 'Please enter a valid amount between 1ml and 5000ml.');
+                return;
+            }
+            
+            await addWater(amount);
+            input.value = '';
+        }
+        
+        async function addCustomWaterFromPage() {
+            const input = document.getElementById('water-page-custom-input');
+            const amount = parseInt(input.value);
+            
+            if (isNaN(amount) || amount <= 0 || amount > 5000) {
+                await showAlert('Invalid Amount', 'Please enter a valid amount between 1ml and 5000ml.');
+                return;
+            }
+            
+            await addWater(amount);
+            input.value = '';
+        }
+
+        // Set water goal
+        async function setWaterGoal() {
+            const result = await showConfirm('Set Water Goal', 'Enter your daily water goal in ml:');
+            if (!result) return;
+            
+            // Create input for the goal
+            const goalInput = document.createElement('input');
+            goalInput.type = 'number';
+            goalInput.placeholder = 'Daily goal in ml';
+            goalInput.min = 500;
+            goalInput.max = 10000;
+            goalInput.value = water.goal || 2000;
+            goalInput.style.width = '100%';
+            goalInput.style.padding = '12px 15px';
+            goalInput.style.margin = '15px 0';
+            goalInput.style.border = '2px solid #e0e0e0';
+            goalInput.style.borderRadius = '8px';
+            goalInput.style.fontSize = '1rem';
+            goalInput.style.lineHeight = '1.5';
+            
+            modalMessage.innerHTML = '';
+            modalMessage.appendChild(goalInput);
+            
+            const confirmHandler = async () => {
+                const goal = parseInt(goalInput.value);
+                if (isNaN(goal) || goal < 500 || goal > 10000) {
+                    await showAlert('Invalid Goal', 'Please enter a valid goal between 500ml and 10000ml.');
+                    return;
+                }
+                
+                water.goal = goal;
+                localStorage.setItem('water', JSON.stringify(water));
+                updateWaterDisplay();
+                customModal.classList.remove('active');
+                modalConfirmBtn.removeEventListener('click', confirmHandler);
+                modalCancelBtn.removeEventListener('click', cancelHandler);
+                await showAlert('Goal Set!', `Your daily water goal has been set to ${goal}ml.`);
+            };
+            
+            const cancelHandler = () => {
+                customModal.classList.remove('active');
+                modalConfirmBtn.removeEventListener('click', confirmHandler);
+                modalCancelBtn.removeEventListener('click', cancelHandler);
+            };
+            
+            modalConfirmBtn.addEventListener('click', confirmHandler);
+            modalCancelBtn.addEventListener('click', cancelHandler);
+            
+            customModal.classList.add('active');
+        }
+
+        // Reset water
+        async function resetWater() {
+            const confirmed = await showConfirm('Reset Water Intake', 'Are you sure you want to reset today\'s water intake?');
+            if (confirmed) {
+                const today = new Date().toDateString();
+                water = { date: today, amount: 0, goal: water.goal || 2000 };
+                localStorage.setItem('water', JSON.stringify(water));
+                
+                // Update UI
+                updateWaterDisplay();
+                await showAlert('Reset Complete', 'Today\'s water intake has been reset to 0ml.');
+            }
+        }
+
+        // Update water display
+        function updateWaterDisplay() {
+            const waterDisplay = document.getElementById('water-display');
+            const waterPageDisplay = document.getElementById('water-page-display');
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (water.date !== today) {
+                water = { date: today, amount: 0, goal: water.goal || 2000 };
+                localStorage.setItem('water', JSON.stringify(water));
+            }
+            
+            const displayText = `${water.amount}ml / ${water.goal}ml`;
+            
+            if (waterDisplay) waterDisplay.textContent = displayText;
+            if (waterPageDisplay) waterPageDisplay.textContent = displayText;
+            
+            // Update weekly water on water page
+            if (currentPage === 'water') {
+                loadWaterPage();
+            }
+        }
+
+        // Add study hours
+        async function addStudyHours() {
+            const input = document.getElementById('study-hours-input');
+            const hours = parseFloat(input.value);
+            
+            if (isNaN(hours) || hours < 0 || hours > 24) {
+                await showAlert('Invalid Hours', 'Please enter a valid number of hours between 0 and 24.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (study.date !== today) {
+                study = { date: today, hours: 0, weekly: study.weekly || [], goal: study.goal || 0 };
+            }
+            
+            study.hours += hours;
+            
+            // Add to weekly history (keep last 7 days)
+            const existingIndex = study.weekly.findIndex(entry => entry.date === today);
+            if (existingIndex !== -1) {
+                study.weekly[existingIndex].hours += hours;
+            } else {
+                study.weekly.push({ date: today, hours });
+                
+                // Keep only last 7 days
+                if (study.weekly.length > 7) {
+                    study.weekly.shift();
+                }
+            }
+            
+            localStorage.setItem('study', JSON.stringify(study));
+            
+            // Update UI
+            updateStudyDisplay();
+            input.value = '';
+            
+            // If on study page, update display
+            if (currentPage === 'study') {
+                loadStudyPage();
+            }
+            
+            await showAlert('Study Hours Added!', `${hours} hours have been added to your study tracker.`);
+        }
+
+        // Add study hours from study page
+        async function addStudyHoursFromPage() {
+            const input = document.getElementById('study-page-hours-input');
+            const hours = parseFloat(input.value);
+            
+            if (isNaN(hours) || hours < 0 || hours > 24) {
+                await showAlert('Invalid Hours', 'Please enter a valid number of hours between 0 and 24.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (study.date !== today) {
+                study = { date: today, hours: 0, weekly: study.weekly || [], goal: study.goal || 0 };
+            }
+            
+            study.hours += hours;
+            
+            // Add to weekly history (keep last 7 days)
+            const existingIndex = study.weekly.findIndex(entry => entry.date === today);
+            if (existingIndex !== -1) {
+                study.weekly[existingIndex].hours += hours;
+            } else {
+                study.weekly.push({ date: today, hours });
+                
+                // Keep only last 7 days
+                if (study.weekly.length > 7) {
+                    study.weekly.shift();
+                }
+            }
+            
+            localStorage.setItem('study', JSON.stringify(study));
+            
+            // Update UI
+            updateStudyDisplay();
+            input.value = '';
+            loadStudyPage();
+            
+            await showAlert('Study Hours Added!', `${hours} hours have been added to your study tracker.`);
+        }
+
+        // Set study goal
+        async function setStudyGoal() {
+            const input = document.getElementById('study-goal-input');
+            const goal = parseFloat(input.value);
+            
+            if (isNaN(goal) || goal < 0 || goal > 24) {
+                await showAlert('Invalid Goal', 'Please enter a valid goal between 0 and 24 hours.');
+                return;
+            }
+            
+            study.goal = goal;
+            localStorage.setItem('study', JSON.stringify(study));
+            input.value = '';
+            
+            // Update UI
+            loadStudyPage();
+            await showAlert('Goal Set!', `Your daily study goal has been set to ${goal} hours.`);
+        }
+
+        // Update study display
+        function updateStudyDisplay() {
+            const studyDisplay = document.getElementById('study-display');
+            const today = new Date().toDateString();
+            
+            // Reset if it's a new day
+            if (study.date !== today) {
+                study = { date: today, hours: 0, weekly: study.weekly || [], goal: study.goal || 0 };
+                localStorage.setItem('study', JSON.stringify(study));
+            }
+            
+            // Calculate weekly total
+            let weeklyTotal = 0;
+            if (study.weekly && study.weekly.length > 0) {
+                weeklyTotal = study.weekly.reduce((total, entry) => total + entry.hours, 0);
+            }
+            
+            const displayText = `Today: ${study.hours} hours | This week: ${weeklyTotal.toFixed(1)} hours`;
+            
+            if (studyDisplay) studyDisplay.textContent = displayText;
+            
+            // Update study page if active
+            if (currentPage === 'study') {
+                loadStudyPage();
+            }
+        }
+
+        // Save sleep data (from time inputs)
+        async function saveSleep() {
+            const sleepTime = document.getElementById('sleep-time').value;
+            const wakeTime = document.getElementById('wake-time').value;
+            
+            if (!sleepTime || !wakeTime) {
+                await showAlert('Missing Information', 'Please enter both sleep and wake times.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            // Calculate sleep duration
+            const sleepDate = new Date(`2000-01-01T${sleepTime}`);
+            const wakeDate = new Date(`2000-01-01T${wakeTime}`);
+            
+            // Handle overnight sleep (wake time is next day)
+            if (wakeDate < sleepDate) {
+                wakeDate.setDate(wakeDate.getDate() + 1);
+            }
+            
+            const diffMs = wakeDate - sleepDate;
+            const diffHours = diffMs / (1000 * 60 * 60);
+            
+            sleep[today] = { sleepTime, wakeTime, hours: diffHours, type: 'time' };
+            localStorage.setItem('sleep', JSON.stringify(sleep));
+            
+            // Update UI
+            updateSleepDisplay();
+            await showAlert('Sleep Recorded!', `You slept ${diffHours.toFixed(1)} hours.`);
+        }
+
+        // Save sleep data from sleep page
+        async function saveSleepFromPage() {
+            const sleepTime = document.getElementById('sleep-page-sleep-time').value;
+            const wakeTime = document.getElementById('sleep-page-wake-time').value;
+            
+            if (!sleepTime || !wakeTime) {
+                await showAlert('Missing Information', 'Please enter both sleep and wake times.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            // Calculate sleep duration
+            const sleepDate = new Date(`2000-01-01T${sleepTime}`);
+            const wakeDate = new Date(`2000-01-01T${wakeTime}`);
+            
+            // Handle overnight sleep (wake time is next day)
+            if (wakeDate < sleepDate) {
+                wakeDate.setDate(wakeDate.getDate() + 1);
+            }
+            
+            const diffMs = wakeDate - sleepDate;
+            const diffHours = diffMs / (1000 * 60 * 60);
+            
+            sleep[today] = { sleepTime, wakeTime, hours: diffHours, type: 'time' };
+            localStorage.setItem('sleep', JSON.stringify(sleep));
+            
+            // Update UI
+            updateSleepDisplay();
+            loadSleepPage();
+            await showAlert('Sleep Recorded!', `You slept ${diffHours.toFixed(1)} hours.`);
+        }
+
+        // Save custom sleep (from hours input)
+        async function saveCustomSleep() {
+            const input = document.getElementById('custom-sleep-hours');
+            const hours = parseFloat(input.value);
+            
+            if (isNaN(hours) || hours < 0 || hours > 24) {
+                await showAlert('Invalid Hours', 'Please enter a valid number of hours between 0 and 24.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            sleep[today] = { hours: hours, type: 'direct' };
+            localStorage.setItem('sleep', JSON.stringify(sleep));
+            
+            // Update UI
+            updateSleepDisplay();
+            input.value = '';
+            await showAlert('Sleep Recorded!', `You slept ${hours} hours.`);
+        }
+        
+        async function saveCustomSleepFromPage() {
+            const input = document.getElementById('sleep-page-custom-hours');
+            const hours = parseFloat(input.value);
+            
+            if (isNaN(hours) || hours < 0 || hours > 24) {
+                await showAlert('Invalid Hours', 'Please enter a valid number of hours between 0 and 24.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            sleep[today] = { hours: hours, type: 'direct' };
+            localStorage.setItem('sleep', JSON.stringify(sleep));
+            
+            // Update UI
+            updateSleepDisplay();
+            input.value = '';
+            loadSleepPage();
+            await showAlert('Sleep Recorded!', `You slept ${hours} hours.`);
+        }
+
+        // Update sleep display
+        function updateSleepDisplay() {
+            const sleepDisplay = document.getElementById('sleep-display');
+            const sleepPageDisplay = document.getElementById('sleep-page-display');
+            const today = new Date().toDateString();
+            
+            if (sleep[today]) {
+                let displayText;
+                if (sleep[today].type === 'time') {
+                    displayText = `Slept: ${sleep[today].sleepTime} - ${sleep[today].wakeTime} (${sleep[today].hours.toFixed(1)} hours)`;
+                } else {
+                    displayText = `Slept: ${sleep[today].hours.toFixed(1)} hours`;
+                }
+                
+                if (sleepDisplay) sleepDisplay.textContent = displayText;
+                if (sleepPageDisplay) sleepPageDisplay.textContent = displayText;
+            } else {
+                const displayText = 'No sleep data recorded today';
+                
+                if (sleepDisplay) sleepDisplay.textContent = displayText;
+                if (sleepPageDisplay) sleepPageDisplay.textContent = displayText;
+            }
+        }
+
+        // Load quick tasks
+        function loadQuickTasks() {
+            const quickTasksList = document.getElementById('quick-tasks-list');
+            quickTasksList.innerHTML = '';
+            
+            // Get today's tasks (first 5)
+            const todayTasks = tasks.slice(0, 5);
+            
+            if (todayTasks.length === 0) {
+                quickTasksList.innerHTML = '<li style="padding: 15px 0; color: #666; text-align: center; line-height: 1.5;">No tasks yet. Add one above!</li>';
+            } else {
+                todayTasks.forEach((task, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'task-item';
+                    li.innerHTML = `
+                        <input type="checkbox" class="task-checkbox" id="quick-task-${index}" ${task.completed ? 'checked' : ''}>
+                        <label for="quick-task-${index}" style="flex: 1; line-height: 1.5;">${task.name} ${task.priority ? `(Priority: ${task.priority})` : ''}</label>
+                        <div class="task-actions">
+                            <button class="action-btn delete-quick-task" data-index="${index}"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                    
+                    // Add event listener to checkbox
+                    const checkbox = li.querySelector('.task-checkbox');
+                    checkbox.addEventListener('change', function() {
+                        task.completed = this.checked;
+                        localStorage.setItem('tasks', JSON.stringify(tasks));
+                    });
+                    
+                    // Add event listener to delete button
+                    const deleteBtn = li.querySelector('.delete-quick-task');
+                    deleteBtn.addEventListener('click', async function() {
+                        const taskIndex = parseInt(this.getAttribute('data-index'));
+                        const confirmed = await showConfirm('Delete Task', 'Are you sure you want to delete this task?');
+                        if (confirmed) {
+                            tasks.splice(taskIndex, 1);
+                            localStorage.setItem('tasks', JSON.stringify(tasks));
+                            loadQuickTasks();
+                        }
+                    });
+                    
+                    quickTasksList.appendChild(li);
+                });
+            }
+        }
+
+        // Add quick task
+        async function addQuickTask() {
+            const input = document.getElementById('quick-task-input');
+            const taskName = input.value.trim();
+            
+            if (!taskName) {
+                await showAlert('Missing Information', 'Please enter a task.');
+                return;
+            }
+            
+            tasks.unshift({ name: taskName, completed: false });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            
+            // Update UI
+            loadQuickTasks();
+            input.value = '';
+            await showAlert('Task Added!', 'Quick task has been added to your list.');
+        }
+
+        // Add quick habit
+        async function addQuickHabit() {
+            const input = document.getElementById('quick-habit-input');
+            const habitName = input.value.trim();
+            
+            if (!habitName) {
+                await showAlert('Missing Information', 'Please enter a habit.');
+                return;
+            }
+            
+            habits.unshift({ name: habitName, completed: false });
+            localStorage.setItem('habits', JSON.stringify(habits));
+            
+            // Update UI
+            loadHomePage();
+            input.value = '';
+            await showAlert('Habit Added!', 'Quick habit has been added to your list.');
+        }
+
+        // Habits page
+        function loadHabitsPage() {
+            const habitsContainer = document.getElementById('habits-container');
+            habitsContainer.innerHTML = '';
+            
+            if (habits.length === 0) {
+                habitsContainer.innerHTML = '<div class="card" style="text-align: center; padding: 40px 20px; color: #666; line-height: 1.5;">No habits added yet. Add your first habit above!</div>';
+            } else {
+                habits.forEach((habit, index) => {
+                    const habitCard = document.createElement('div');
+                    habitCard.className = 'card';
+                    habitCard.style.marginBottom = '20px';
+                    habitCard.innerHTML = `
+                        <div class="habit-item">
+                            <input type="checkbox" class="habit-checkbox" id="habit-${index}" ${habit.completed ? 'checked' : ''}>
+                            <label for="habit-${index}" style="flex: 1; line-height: 1.5;">${habit.name} ${habit.frequency ? `(${habit.frequency}: ${habit.target} times)` : ''}</label>
+                            <div class="habit-actions">
+                                <button class="action-btn edit-habit" data-index="${index}"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete-habit" data-index="${index}"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Add event listener to checkbox
+                    const checkbox = habitCard.querySelector('.habit-checkbox');
+                    checkbox.addEventListener('change', function() {
+                        habit.completed = this.checked;
+                        localStorage.setItem('habits', JSON.stringify(habits));
+                    });
+                    
+                    // Add event listener to edit button
+                    const editBtn = habitCard.querySelector('.edit-habit');
+                    editBtn.addEventListener('click', async function() {
+                        const habitIndex = parseInt(this.getAttribute('data-index'));
+                        const result = await showConfirm('Edit Habit', 'Enter new habit name:');
+                        if (!result) return;
+                        
+                        const nameInput = document.createElement('input');
+                        nameInput.type = 'text';
+                        nameInput.value = habits[habitIndex].name;
+                        nameInput.style.width = '100%';
+                        nameInput.style.padding = '12px 15px';
+                        nameInput.style.margin = '15px 0';
+                        nameInput.style.border = '2px solid #e0e0e0';
+                        nameInput.style.borderRadius = '8px';
+                        nameInput.style.fontSize = '1rem';
+                        nameInput.style.lineHeight = '1.5';
+                        
+                        modalMessage.innerHTML = '';
+                        modalMessage.appendChild(nameInput);
+                        
+                        const confirmHandler = async () => {
+                            const newName = nameInput.value.trim();
+                            if (newName) {
+                                habits[habitIndex].name = newName;
+                                localStorage.setItem('habits', JSON.stringify(habits));
+                                loadHabitsPage();
+                                customModal.classList.remove('active');
+                                modalConfirmBtn.removeEventListener('click', confirmHandler);
+                                modalCancelBtn.removeEventListener('click', cancelHandler);
+                                await showAlert('Habit Updated!', 'Habit name has been updated.');
+                            } else {
+                                await showAlert('Invalid Name', 'Please enter a valid habit name.');
+                            }
+                        };
+                        
+                        const cancelHandler = () => {
+                            customModal.classList.remove('active');
+                            modalConfirmBtn.removeEventListener('click', confirmHandler);
+                            modalCancelBtn.removeEventListener('click', cancelHandler);
+                        };
+                        
+                        modalConfirmBtn.addEventListener('click', confirmHandler);
+                        modalCancelBtn.addEventListener('click', cancelHandler);
+                        
+                        customModal.classList.add('active');
+                    });
+                    
+                    // Add event listener to delete button
+                    const deleteBtn = habitCard.querySelector('.delete-habit');
+                    deleteBtn.addEventListener('click', async function() {
+                        const habitIndex = parseInt(this.getAttribute('data-index'));
+                        const confirmed = await showConfirm('Delete Habit', 'Are you sure you want to delete this habit?');
+                        if (confirmed) {
+                            habits.splice(habitIndex, 1);
+                            localStorage.setItem('habits', JSON.stringify(habits));
+                            loadHabitsPage();
+                        }
+                    });
+                    
+                    habitsContainer.appendChild(habitCard);
+                });
+            }
+        }
+
+        // Add habit
+        async function addHabit() {
+            const input = document.getElementById('new-habit-input');
+            const habitName = input.value.trim();
+            
+            if (!habitName) {
+                await showAlert('Missing Information', 'Please enter a habit.');
+                return;
+            }
+            
+            habits.push({ name: habitName, completed: false });
+            localStorage.setItem('habits', JSON.stringify(habits));
+            
+            // Update UI
+            loadHabitsPage();
+            input.value = '';
+            await showAlert('Habit Added!', 'New habit has been added to your list.');
+        }
+
+        // Set habit target
+        async function setHabitTarget() {
+            const frequency = document.getElementById('habit-frequency').value;
+            const target = parseInt(document.getElementById('habit-target').value);
+            
+            if (isNaN(target) || target < 1 || target > 100) {
+                await showAlert('Invalid Target', 'Please enter a valid target between 1 and 100.');
+                return;
+            }
+            
+            // Apply to the most recently added habit
+            if (habits.length > 0) {
+                const lastHabit = habits[habits.length - 1];
+                lastHabit.frequency = frequency;
+                lastHabit.target = target;
+                localStorage.setItem('habits', JSON.stringify(habits));
+                
+                // Update UI
+                loadHabitsPage();
+                await showAlert('Target Set!', `Habit target set to ${target} times ${frequency}.`);
+            } else {
+                await showAlert('No Habits', 'Please add a habit first before setting a target.');
+            }
+            
+            // Clear inputs
+            document.getElementById('habit-target').value = '';
+        }
+
+        // Tasks page
+        function loadTasksPage() {
+            const tasksContainer = document.getElementById('tasks-container');
+            tasksContainer.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                tasksContainer.innerHTML = '<div class="card" style="text-align: center; padding: 40px 20px; color: #666; line-height: 1.5;">No tasks added yet. Add your first task above!</div>';
+            } else {
+                // Sort tasks by priority if set
+                const sortedTasks = [...tasks].sort((a, b) => {
+                    if (a.priority && b.priority) return b.priority - a.priority;
+                    if (a.priority) return -1;
+                    if (b.priority) return 1;
+                    return 0;
+                });
+                
+                sortedTasks.forEach((task, originalIndex) => {
+                    // Find original index for deletion
+                    const index = tasks.indexOf(task);
+                    
+                    const taskCard = document.createElement('div');
+                    taskCard.className = 'card';
+                    taskCard.style.marginBottom = '20px';
+                    taskCard.innerHTML = `
+                        <div class="task-item">
+                            <input type="checkbox" class="task-checkbox" id="task-${index}" ${task.completed ? 'checked' : ''}>
+                            <label for="task-${index}" style="flex: 1; ${task.completed ? 'text-decoration: line-through; color: #999;' : ''} line-height: 1.5;">${task.name} ${task.priority ? `(Priority: ${task.priority})` : ''}</label>
+                            <div class="task-actions">
+                                <button class="action-btn edit-task" data-index="${index}"><i class="fas fa-edit"></i></button>
+                                <button class="action-btn delete-task" data-index="${index}"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Add event listener to checkbox
+                    const checkbox = taskCard.querySelector('.task-checkbox');
+                    checkbox.addEventListener('change', function() {
+                        task.completed = this.checked;
+                        localStorage.setItem('tasks', JSON.stringify(tasks));
+                        loadTasksPage();
+                    });
+                    
+                    // Add event listener to edit button
+                    const editBtn = taskCard.querySelector('.edit-task');
+                    editBtn.addEventListener('click', async function() {
+                        const taskIndex = parseInt(this.getAttribute('data-index'));
+                        const result = await showConfirm('Edit Task', 'Enter new task name:');
+                        if (!result) return;
+                        
+                        const nameInput = document.createElement('input');
+                        nameInput.type = 'text';
+                        nameInput.value = tasks[taskIndex].name;
+                        nameInput.style.width = '100%';
+                        nameInput.style.padding = '12px 15px';
+                        nameInput.style.margin = '15px 0';
+                        nameInput.style.border = '2px solid #e0e0e0';
+                        nameInput.style.borderRadius = '8px';
+                        nameInput.style.fontSize = '1rem';
+                        nameInput.style.lineHeight = '1.5';
+                        
+                        modalMessage.innerHTML = '';
+                        modalMessage.appendChild(nameInput);
+                        
+                        const confirmHandler = async () => {
+                            const newName = nameInput.value.trim();
+                            if (newName) {
+                                tasks[taskIndex].name = newName;
+                                localStorage.setItem('tasks', JSON.stringify(tasks));
+                                loadTasksPage();
+                                customModal.classList.remove('active');
+                                modalConfirmBtn.removeEventListener('click', confirmHandler);
+                                modalCancelBtn.removeEventListener('click', cancelHandler);
+                                await showAlert('Task Updated!', 'Task name has been updated.');
+                            } else {
+                                await showAlert('Invalid Name', 'Please enter a valid task name.');
+                            }
+                        };
+                        
+                        const cancelHandler = () => {
+                            customModal.classList.remove('active');
+                            modalConfirmBtn.removeEventListener('click', confirmHandler);
+                            modalCancelBtn.removeEventListener('click', cancelHandler);
+                        };
+                        
+                        modalConfirmBtn.addEventListener('click', confirmHandler);
+                        modalCancelBtn.addEventListener('click', cancelHandler);
+                        
+                        customModal.classList.add('active');
+                    });
+                    
+                    // Add event listener to delete button
+                    const deleteBtn = taskCard.querySelector('.delete-task');
+                    deleteBtn.addEventListener('click', async function() {
+                        const taskIndex = parseInt(this.getAttribute('data-index'));
+                        const confirmed = await showConfirm('Delete Task', 'Are you sure you want to delete this task?');
+                        if (confirmed) {
+                            tasks.splice(taskIndex, 1);
+                            localStorage.setItem('tasks', JSON.stringify(tasks));
+                            loadTasksPage();
+                        }
+                    });
+                    
+                    tasksContainer.appendChild(taskCard);
+                });
+            }
+        }
+
+        // Add task
+        async function addTask() {
+            const input = document.getElementById('new-task-input');
+            const taskName = input.value.trim();
+            
+            if (!taskName) {
+                await showAlert('Missing Information', 'Please enter a task.');
+                return;
+            }
+            
+            tasks.push({ name: taskName, completed: false });
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            
+            // Update UI
+            loadTasksPage();
+            input.value = '';
+            await showAlert('Task Added!', 'New task has been added to your list.');
+        }
+
+        // Set task priority
+        async function setTaskPriority() {
+            const priority = parseInt(document.getElementById('task-priority').value);
+            
+            if (isNaN(priority) || priority < 1 || priority > 5) {
+                await showAlert('Invalid Priority', 'Please enter a valid priority between 1 and 5.');
+                return;
+            }
+            
+            // Apply to the most recently added task
+            if (tasks.length > 0) {
+                const lastTask = tasks[tasks.length - 1];
+                lastTask.priority = priority;
+                localStorage.setItem('tasks', JSON.stringify(tasks));
+                
+                // Update UI
+                loadTasksPage();
+                await showAlert('Priority Set!', `Task priority set to ${priority}.`);
+            } else {
+                await showAlert('No Tasks', 'Please add a task first before setting priority.');
+            }
+            
+            // Clear input
+            document.getElementById('task-priority').value = '';
+        }
+
+        // Mood page
+        function loadMoodPage() {
+            const moodHistory = document.getElementById('mood-history');
+            const moodPageStatus = document.getElementById('mood-page-status');
+            moodHistory.innerHTML = '';
+            
+            // Get today's mood
+            const today = new Date().toDateString();
+            
+            if (mood[today]) {
+                const moodEmoji = getMoodEmoji(mood[today].mood);
+                if (mood[today].note) {
+                    moodPageStatus.textContent = `Today's mood: ${moodEmoji} ${mood[today].mood}: ${mood[today].note}`;
+                } else {
+                    moodPageStatus.textContent = `Today's mood: ${moodEmoji} ${mood[today].mood}`;
+                }
+                
+                // Highlight today's mood button
+                document.querySelectorAll('.mood-btn').forEach(btn => {
+                    if (btn.getAttribute('data-mood') === mood[today].mood) {
+                        btn.classList.add('selected');
+                    } else {
+                        btn.classList.remove('selected');
+                    }
+                });
+            } else {
+                moodPageStatus.textContent = 'No mood selected yet';
+                document.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('selected'));
+            }
+            
+            // Get last 7 days of mood data
+            const todayDate = new Date();
+            const moodEntries = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(todayDate);
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateFormatted = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                if (mood[dateString]) {
+                    moodEntries.push({
+                        date: `${dayName}, ${dateFormatted}`,
+                        mood: mood[dateString].mood,
+                        emoji: getMoodEmoji(mood[dateString].mood),
+                        note: mood[dateString].note
+                    });
+                } else {
+                    moodEntries.push({
+                        date: `${dayName}, ${dateFormatted}`,
+                        mood: 'No data',
+                        emoji: '❓',
+                        note: ''
+                    });
+                }
+            }
+            
+            // Display mood history
+            moodEntries.forEach(entry => {
+                const entryDiv = document.createElement('div');
+                entryDiv.style.padding = '15px 0';
+                entryDiv.style.borderBottom = '1px solid #f0f0f0';
+                entryDiv.style.lineHeight = '1.5';
+                
+                if (entry.mood === 'No data') {
+                    entryDiv.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="font-weight: 500;">${entry.date}</div>
+                            <div style="color: #999;">No data</div>
+                        </div>
+                    `;
+                } else {
+                    entryDiv.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div style="font-weight: 500;">${entry.date}</div>
+                            <div style="text-align: right; max-width: 70%;">
+                                <div style="display: flex; align-items: center; justify-content: flex-end;">
+                                    <span style="font-size: 1.2rem; margin-right: 10px;">${entry.emoji}</span>
+                                    <span>${entry.mood}</span>
+                                </div>
+                                ${entry.note ? `<div style="font-size: 0.9rem; color: #666; margin-top: 8px; word-break: break-word; line-height: 1.4;">${entry.note}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                moodHistory.appendChild(entryDiv);
+            });
+        }
+
+        // Save mood note
+        async function saveMoodNote() {
+            const input = document.getElementById('custom-mood-note');
+            const note = input.value.trim();
+            
+            if (!note) {
+                await showAlert('Missing Note', 'Please enter a mood note.');
+                return;
+            }
+            
+            const today = new Date().toDateString();
+            
+            if (!mood[today]) {
+                mood[today] = { mood: 'okay', note: note };
+            } else {
+                mood[today].note = note;
+            }
+            
+            localStorage.setItem('mood', JSON.stringify(mood));
+            
+            // Update UI
+            loadMoodPage();
+            input.value = '';
+            await showAlert('Note Saved!', 'Your mood note has been saved.');
+        }
+
+        // Water page
+        function loadWaterPage() {
+            const weeklyWater = document.getElementById('weekly-water');
+            weeklyWater.innerHTML = '';
+            
+            // Create water consumption for last 7 days
+            const today = new Date();
+            const waterEntries = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateFormatted = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                // Check if we have water data for this day
+                let waterAmount = 0;
+                if (water.date === dateString) {
+                    waterAmount = water.amount;
+                }
+                
+                waterEntries.push({
+                    date: `${dayName}, ${dateFormatted}`,
+                    amount: waterAmount,
+                    goal: water.goal || 2000
+                });
+            }
+            
+            // Display weekly water data
+            waterEntries.forEach(entry => {
+                const entryDiv = document.createElement('div');
+                entryDiv.style.padding = '15px 0';
+                entryDiv.style.borderBottom = '1px solid #f0f0f0';
+                entryDiv.style.lineHeight = '1.5';
+                
+                const percentage = Math.min(100, (entry.amount / entry.goal) * 100);
+                
+                entryDiv.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap;">
+                        <div style="font-weight: 500; margin-bottom: 5px;">${entry.date}</div>
+                        <div style="margin-bottom: 5px;">${entry.amount}ml / ${entry.goal}ml</div>
+                    </div>
+                    <div style="height: 10px; background-color: #f0f0f0; border-radius: 5px; overflow: hidden;">
+                        <div style="height: 100%; width: ${percentage}%; background-color: #4a6fa5; border-radius: 5px;"></div>
+                    </div>
+                    <div style="font-size: 0.9rem; color: #666; margin-top: 8px; text-align: right;">
+                        ${percentage.toFixed(0)}% of goal
+                    </div>
+                `;
+                
+                weeklyWater.appendChild(entryDiv);
+            });
+        }
+
+        // Sleep page
+        function loadSleepPage() {
+            const sleepHistory = document.getElementById('sleep-history');
+            const today = new Date();
+            const sleepEntries = [];
+            
+            // Get sleep data for last 7 days
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateFormatted = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                if (sleep[dateString]) {
+                    sleepEntries.push({
+                        date: `${dayName}, ${dateFormatted}`,
+                        hours: sleep[dateString].hours.toFixed(1),
+                        time: sleep[dateString].type === 'time' ? `${sleep[dateString].sleepTime} - ${sleep[dateString].wakeTime}` : 'Direct entry',
+                        type: sleep[dateString].type
+                    });
+                } else {
+                    sleepEntries.push({
+                        date: `${dayName}, ${dateFormatted}`,
+                        hours: 'No data',
+                        time: '',
+                        type: null
+                    });
+                }
+            }
+            
+            // Display sleep history
+            sleepHistory.innerHTML = '';
+            sleepEntries.forEach(entry => {
+                const entryDiv = document.createElement('div');
+                entryDiv.style.padding = '15px 0';
+                entryDiv.style.borderBottom = '1px solid #f0f0f0';
+                entryDiv.style.lineHeight = '1.5';
+                
+                if (entry.hours === 'No data') {
+                    entryDiv.innerHTML = `
+                        <div style="display: flex; justify-content: space-between;">
+                            <div style="font-weight: 500;">${entry.date}</div>
+                            <div style="color: #999;">No data</div>
+                        </div>
+                    `;
+                } else {
+                    entryDiv.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap;">
+                            <div style="font-weight: 500; margin-bottom: 5px;">${entry.date}</div>
+                            <div style="margin-bottom: 5px;">${entry.hours} hours</div>
+                        </div>
+                        <div style="font-size: 0.9rem; color: #666;">${entry.time}</div>
+                        <div style="height: 10px; background-color: #f0f0f0; border-radius: 5px; overflow: hidden; margin-top: 10px;">
+                            <div style="height: 100%; width: ${Math.min(100, (parseFloat(entry.hours) / 10) * 100)}%; background-color: #4a6fa5; border-radius: 5px;"></div>
+                        </div>
+                    `;
+                }
+                
+                sleepHistory.appendChild(entryDiv);
+            });
+        }
+
+        // Study page
+        function loadStudyPage() {
+            const studyHistory = document.getElementById('study-history');
+            const todayStudyDisplay = document.getElementById('today-study-display');
+            const weeklyStudyDisplay = document.getElementById('weekly-study-display');
+            const studyGoalDisplay = document.getElementById('study-goal-display');
+            
+            // Update today and weekly totals
+            const today = new Date().toDateString();
+            let todayHours = 0;
+            
+            if (study.date === today) {
+                todayHours = study.hours;
+            }
+            
+            // Calculate weekly total
+            let weeklyTotal = 0;
+            if (study.weekly && study.weekly.length > 0) {
+                weeklyTotal = study.weekly.reduce((total, entry) => total + entry.hours, 0);
+            }
+            
+            todayStudyDisplay.innerHTML = `<strong>Today:</strong> ${todayHours} hours`;
+            weeklyStudyDisplay.innerHTML = `<strong>This Week:</strong> ${weeklyTotal.toFixed(1)} hours`;
+            
+            // Display goal if set
+            if (study.goal && study.goal > 0) {
+                const goalPercentage = todayHours > 0 ? Math.min(100, (todayHours / study.goal) * 100) : 0;
+                studyGoalDisplay.innerHTML = `<strong>Goal:</strong> ${todayHours.toFixed(1)} / ${study.goal} hours (${goalPercentage.toFixed(0)}%)`;
+                studyGoalDisplay.style.display = 'block';
+            } else {
+                studyGoalDisplay.innerHTML = '';
+                studyGoalDisplay.style.display = 'none';
+            }
+            
+            // Get study data for last 7 days
+            studyHistory.innerHTML = '';
+            const studyEntries = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dateFormatted = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                
+                // Find study data for this day
+                let studyHours = 0;
+                if (study.weekly) {
+                    const studyEntry = study.weekly.find(entry => entry.date === dateString);
+                    if (studyEntry) {
+                        studyHours = studyEntry.hours;
+                    }
+                }
+                
+                studyEntries.push({
+                    date: `${dayName}, ${dateFormatted}`,
+                    hours: studyHours
+                });
+            }
+            
+            // Display study history
+            studyEntries.forEach(entry => {
+                const entryDiv = document.createElement('div');
+                entryDiv.style.padding = '15px 0';
+                entryDiv.style.borderBottom = '1px solid #f0f0f0';
+                entryDiv.style.lineHeight = '1.5';
+                
+                entryDiv.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap;">
+                        <div style="font-weight: 500; margin-bottom: 5px;">${entry.date}</div>
+                        <div style="margin-bottom: 5px;">${entry.hours.toFixed(1)} hours</div>
+                    </div>
+                    <div style="height: 10px; background-color: #f0f0f0; border-radius: 5px; overflow: hidden;">
+                        <div style="height: 100%; width: ${Math.min(100, (entry.hours / 12) * 100)}%; background-color: #4a6fa5; border-radius: 5px;"></div>
+                    </div>
+                `;
+                
+                studyHistory.appendChild(entryDiv);
+            });
+        }
+
+        // Goals page
+        function loadGoalsPage() {
+            const shortTermGoals = document.getElementById('short-term-goals');
+            const longTermGoals = document.getElementById('long-term-goals');
+            
+            shortTermGoals.innerHTML = '';
+            longTermGoals.innerHTML = '';
+            
+            // Display short-term goals
+            if (goals.short.length === 0) {
+                shortTermGoals.innerHTML = '<div class="card" style="text-align: center; padding: 40px 20px; color: #666; line-height: 1.5;">No short-term goals yet.</div>';
+            } else {
+                goals.short.forEach((goal, index) => {
+                    const goalCard = createGoalCard(goal, index, 'short');
+                    shortTermGoals.appendChild(goalCard);
+                });
+            }
+            
+            // Display long-term goals
+            if (goals.long.length === 0) {
+                longTermGoals.innerHTML = '<div class="card" style="text-align: center; padding: 40px 20px; color: #666; line-height: 1.5;">No long-term goals yet.</div>';
+            } else {
+                goals.long.forEach((goal, index) => {
+                    const goalCard = createGoalCard(goal, index, 'long');
+                    longTermGoals.appendChild(goalCard);
+                });
+            }
+        }
+
+        // Create goal card
+        function createGoalCard(goal, index, type) {
+            const goalCard = document.createElement('div');
+            goalCard.className = 'card goal-item';
+            
+            const deadlineText = goal.deadline ? `<div style="font-size: 0.9rem; color: #666; margin-top: 8px; line-height: 1.4;">Deadline: ${goal.deadline}</div>` : '';
+            
+            goalCard.innerHTML = `
+                <div class="goal-title">${goal.title}</div>
+                ${deadlineText}
+                <div class="goal-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${goal.progress}%"></div>
+                    </div>
+                    <div class="progress-text">${goal.progress}%</div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 20px; flex-wrap: wrap; gap: 12px;">
+                    <button class="btn" style="padding: 10px 18px; font-size: 0.9rem; flex: 1; min-width: 120px; line-height: 1.5;" data-index="${index}" data-type="${type}" data-action="increase">+10%</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="action-btn edit-goal" data-index="${index}" data-type="${type}"><i class="fas fa-edit"></i></button>
+                        <button class="action-btn delete-goal" data-index="${index}" data-type="${type}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners
+            const increaseBtn = goalCard.querySelector('[data-action="increase"]');
+            increaseBtn.addEventListener('click', async function() {
+                const goalIndex = parseInt(this.getAttribute('data-index'));
+                const goalType = this.getAttribute('data-type');
+                
+                goals[goalType][goalIndex].progress = Math.min(100, goals[goalType][goalIndex].progress + 10);
+                localStorage.setItem('goals', JSON.stringify(goals));
+                loadGoalsPage();
+                await showAlert('Progress Updated!', 'Goal progress increased by 10%.');
+            });
+            
+            const editBtn = goalCard.querySelector('.edit-goal');
+            editBtn.addEventListener('click', async function() {
+                const goalIndex = parseInt(this.getAttribute('data-index'));
+                const goalType = this.getAttribute('data-type');
+                const result = await showConfirm('Edit Goal', 'Enter new goal title:');
+                if (!result) return;
+                
+                const nameInput = document.createElement('input');
+                nameInput.type = 'text';
+                nameInput.value = goals[goalType][goalIndex].title;
+                nameInput.style.width = '100%';
+                nameInput.style.padding = '12px 15px';
+                nameInput.style.margin = '15px 0';
+                nameInput.style.border = '2px solid #e0e0e0';
+                nameInput.style.borderRadius = '8px';
+                nameInput.style.fontSize = '1rem';
+                nameInput.style.lineHeight = '1.5';
+                
+                modalMessage.innerHTML = '';
+                modalMessage.appendChild(nameInput);
+                
+                const confirmHandler = async () => {
+                    const newTitle = nameInput.value.trim();
+                    if (newTitle) {
+                        goals[goalType][goalIndex].title = newTitle;
+                        localStorage.setItem('goals', JSON.stringify(goals));
+                        loadGoalsPage();
+                        customModal.classList.remove('active');
+                        modalConfirmBtn.removeEventListener('click', confirmHandler);
+                        modalCancelBtn.removeEventListener('click', cancelHandler);
+                        await showAlert('Goal Updated!', 'Goal title has been updated.');
+                    } else {
+                        await showAlert('Invalid Title', 'Please enter a valid goal title.');
+                    }
+                };
+                
+                const cancelHandler = () => {
+                    customModal.classList.remove('active');
+                    modalConfirmBtn.removeEventListener('click', confirmHandler);
+                    modalCancelBtn.removeEventListener('click', cancelHandler);
+                };
+                
+                modalConfirmBtn.addEventListener('click', confirmHandler);
+                modalCancelBtn.addEventListener('click', cancelHandler);
+                
+                customModal.classList.add('active');
+            });
+            
+            const deleteBtn = goalCard.querySelector('.delete-goal');
+            deleteBtn.addEventListener('click', async function() {
+                const goalIndex = parseInt(this.getAttribute('data-index'));
+                const goalType = this.getAttribute('data-type');
+                const confirmed = await showConfirm('Delete Goal', 'Are you sure you want to delete this goal?');
+                if (confirmed) {
+                    goals[goalType].splice(goalIndex, 1);
+                    localStorage.setItem('goals', JSON.stringify(goals));
+                    loadGoalsPage();
+                }
+            });
+            
+            return goalCard;
+        }
+
+        // Add goal
+        async function addGoal() {
+            const titleInput = document.getElementById('new-goal-title');
+            const typeSelect = document.getElementById('goal-type');
+            
+            const title = titleInput.value.trim();
+            const type = typeSelect.value;
+            
+            if (!title) {
+                await showAlert('Missing Information', 'Please enter a goal title.');
+                return;
+            }
+            
+            goals[type].push({
+                title: title,
+                progress: 0
+            });
+            
+            localStorage.setItem('goals', JSON.stringify(goals));
+            
+            // Update UI
+            loadGoalsPage();
+            titleInput.value = '';
+            await showAlert('Goal Added!', 'New goal has been added to your list.');
+        }
+
+        // Set goal deadline
+        async function setGoalDeadline() {
+            const deadlineInput = document.getElementById('goal-deadline');
+            const deadline = deadlineInput.value;
+            
+            if (!deadline) {
+                await showAlert('Missing Date', 'Please select a deadline date.');
+                return;
+            }
+            
+            // Apply to the most recently added goal
+            const type = document.getElementById('goal-type').value;
+            
+            if (goals[type].length > 0) {
+                const lastGoal = goals[type][goals[type].length - 1];
+                lastGoal.deadline = deadline;
+                localStorage.setItem('goals', JSON.stringify(goals));
+                
+                // Update UI
+                loadGoalsPage();
+                deadlineInput.value = '';
+                await showAlert('Deadline Set!', `Goal deadline has been set to ${deadline}.`);
+            } else {
+                await showAlert('No Goals', 'Please add a goal first before setting a deadline.');
+            }
+        }
+
+        // Summary page
+        function loadSummaryPage() {
+            // Calculate weekly stats
+            
+            // 1. Habits completed
+            let completedHabits = 0;
+            habits.forEach(habit => {
+                if (habit.completed) completedHabits++;
+            });
+            document.getElementById('summary-habits').textContent = completedHabits;
+            
+            // 2. Study hours
+            let weeklyStudyTotal = 0;
+            if (study.weekly && study.weekly.length > 0) {
+                weeklyStudyTotal = study.weekly.reduce((total, entry) => total + entry.hours, 0);
+            }
+            document.getElementById('summary-study').textContent = weeklyStudyTotal.toFixed(1);
+            
+            // 3. Average sleep
+            let totalSleepHours = 0;
+            let sleepDays = 0;
+            const today = new Date();
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                
+                if (sleep[dateString]) {
+                    totalSleepHours += sleep[dateString].hours;
+                    sleepDays++;
+                }
+            }
+            
+            const avgSleep = sleepDays > 0 ? (totalSleepHours / sleepDays).toFixed(1) : 0;
+            document.getElementById('summary-sleep').textContent = `${avgSleep}h`;
+            
+            // 4. Water intake
+            const waterInLiters = water.amount / 1000;
+            document.getElementById('summary-water').textContent = `${waterInLiters.toFixed(1)}L`;
+            
+            // 5. Overall mood
+            const moodSummary = document.getElementById('summary-mood');
+            const moodCounts = {};
+            let totalMoodDays = 0;
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                
+                if (mood[dateString]) {
+                    const moodType = mood[dateString].mood;
+                    moodCounts[moodType] = (moodCounts[moodType] || 0) + 1;
+                    totalMoodDays++;
+                }
+            }
+            
+            if (totalMoodDays === 0) {
+                moodSummary.innerHTML = '<div style="text-align: center; color: #666; line-height: 1.5;">No mood data this week</div>';
+            } else {
+                // Find the most common mood
+                let mostCommonMood = '';
+                let maxCount = 0;
+                
+                for (const [moodType, count] of Object.entries(moodCounts)) {
+                    if (count > maxCount) {
+                        maxCount = count;
+                        mostCommonMood = moodType;
+                    }
+                }
+                
+                const moodEmoji = getMoodEmoji(mostCommonMood);
+                moodSummary.innerHTML = `
+                    <div style="text-align: center;">
+                        <div style="font-size: 2.5rem;">${moodEmoji}</div>
+                        <div style="font-size: 1.2rem; margin-top: 15px; line-height: 1.4;">Mostly ${mostCommonMood} this week</div>
+                        <div style="margin-top: 10px; color: #666; line-height: 1.5;">Recorded on ${maxCount} out of ${totalMoodDays} days</div>
+                    </div>
+                `;
+            }
+            
+            // 6. Weekly achievements
+            const achievements = document.getElementById('weekly-achievements');
+            achievements.innerHTML = '';
+            
+            const achievementList = [];
+            
+            // Check for achievements
+            if (completedHabits >= 5) {
+                achievementList.push('Completed 5+ habits');
+            }
+            
+            if (weeklyStudyTotal >= 10) {
+                achievementList.push('Studied 10+ hours this week');
+            }
+            
+            if (water.amount >= water.goal) {
+                achievementList.push('Met daily water goal');
+            }
+            
+            if (sleepDays > 0 && avgSleep >= 7) {
+                achievementList.push('Averaged 7+ hours of sleep');
+            }
+            
+            if (achievementList.length === 0) {
+                achievements.innerHTML = '<div style="text-align: center; color: #666; line-height: 1.5;">No achievements yet this week. Keep going!</div>';
+            } else {
+                achievementList.forEach(achievement => {
+                    const achievementDiv = document.createElement('div');
+                    achievementDiv.style.padding = '12px 0';
+                    achievementDiv.style.borderBottom = '1px solid #f0f0f0';
+                    achievementDiv.style.display = 'flex';
+                    achievementDiv.style.alignItems = 'center';
+                    achievementDiv.style.lineHeight = '1.5';
+                    
+                    achievementDiv.innerHTML = `
+                        <i class="fas fa-trophy" style="color: #ffc107; margin-right: 12px;"></i>
+                        <span>${achievement}</span>
+                    `;
+                    
+                    achievements.appendChild(achievementDiv);
+                });
+            }
+        }
+
+        // Profile page
+        function loadProfilePage() {
+            // Set username in profile field
+            document.getElementById('profile-username').value = username;
+            
+            // Update streak display
+            document.getElementById('streak-display').textContent = `${streak} days`;
+            document.getElementById('streak-days').textContent = streak;
+        }
+
+        // Update username
+        async function updateUsername() {
+            const newUsername = document.getElementById('profile-username').value.trim();
+            
+            if (!newUsername) {
+                await showAlert('Missing Information', 'Please enter a username.');
+                return;
+            }
+            
+            username = newUsername;
+            localStorage.setItem('username', username);
+            
+            // Update greeting on home page
+            greetingElement.textContent = `Hi, ${username} 👋`;
+            
+            await showAlert('Username Updated!', `Your username has been updated to ${username}.`);
+        }
+
+        // Reset all data
+        async function resetAllData() {
+            const confirmed = await showConfirm('Reset All Data', 'Are you sure you want to reset ALL data? This will delete everything including your username and start fresh. This cannot be undone.');
+            if (confirmed) {
+                // Clear ALL data from localStorage
+                localStorage.clear();
+                
+                // Reset ALL state variables
+                username = 'User';
+                streak = 0;
+                lastLoginDate = '';
+                habits = [];
+                tasks = [];
+                mood = {};
+                water = { date: '', amount: 0, goal: 2000 };
+                sleep = {};
+                study = { date: '', hours: 0, weekly: [], goal: 0 };
+                goals = { short: [], long: [] };
+                focusData = {
+                    currentTask: '',
+                    sessionsToday: 0,
+                    totalMinutesToday: 0,
+                    totalMinutesWeek: 0,
+                    history: []
+                };
+                
+                // Reset timer
+                pauseTimer();
+                remainingTime = 1500;
+                originalTime = 1500;
+                updateTimerDisplay();
+                
+                // Hide main app and show welcome page
+                mainApp.classList.remove('active');
+                namePage.classList.remove('active');
+                welcomePage.classList.add('active');
+                
+                // Reset username input
+                usernameInput.value = '';
+                
+                await showAlert('Data Reset Complete', 'All data has been reset. You will start fresh from the welcome screen.');
+            }
+        }
+    </script>
+</body>
+</html>
